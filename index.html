@@ -19992,7 +19992,7 @@ html:root:root:root[data-theme] body.ssc-shell .headline p{color:#6b8478!importa
 (function(){
   var lock=document.getElementById('sscLock'),card=document.getElementById('sscCard');
   if(!lock||!card)return;
-  var lit=false,bootTimer=0,down=null;
+  var lit=false,bootTimer=0,down=null;window.sscLampApi={set:function(v,q){setLamp(v,q)},lit:function(){return lit}};
   var AC=null,NB=null;
   function audio(){
     try{
@@ -20040,7 +20040,7 @@ html:root:root:root[data-theme] body.ssc-shell .headline p{color:#6b8478!importa
     var cord=card.querySelector('.ssc-lamp-pull');
     if(cord){cord.setAttribute('aria-pressed',String(lit));cord.setAttribute('aria-label',lit?'Switch lamp off':'Switch lamp on')}
   }
-  function boot(){clearTimeout(bootTimer);setLamp(false,true);bootTimer=setTimeout(function(){if(!lock.hidden)setLamp(true,true)},850)}
+  function boot(){clearTimeout(bootTimer);setLamp(false,true);bootTimer=setTimeout(function(){if(!lock.hidden){if(window.sscCat)window.sscCat.run();else setLamp(true,true)}},850)}
   function pullStart(e){
     var cord=e.target.closest('.ssc-lamp-pull');if(!cord)return;
     if(e.button!==undefined&&e.button!==0)return;
@@ -21066,3 +21066,209 @@ html[data-theme*="dark"] #view-sales .label-drop{background:rgba(201,138,18,.08)
 html[data-theme*="dark"] #view-sales .scard:hover{box-shadow:0 18px 36px -18px rgba(0,0,0,.6)}
 @media(max-width:700px){#view-sales .upload{border-radius:16px}#view-sales .scard{border-radius:16px}}
 </style>
+<style id="sscStreetLight">
+/* Login left panel: the table lamp is now a street light.
+   Pole on the left, curved arm over the top, lamp head hanging above the logo.
+   Same elements and same pull-to-switch behaviour as before; only the look changed. */
+#sscLock #sscCard .ssc-lamp-scene{width:330px!important;height:450px!important;max-width:100%}
+#sscLock #sscCard .ssc-lux-side .ssc-lux-logo{margin-top:-250px!important}
+@media(min-width:761px){#sscLock #sscCard .ssc-lux-side{min-height:610px!important}}
+
+/* light cone and ground pool, re-centred under the lamp head */
+#sscLock #sscCard .ssc-lamp-scene::before{left:35px!important;top:56px!important;width:270px!important;height:350px!important}
+#sscLock #sscCard .ssc-lamp-scene::after{left:40px!important;right:20px!important;bottom:6px!important;height:46px!important}
+#sscLock #sscCard .ssc-lamp-glow{left:45px!important;top:0!important;width:250px!important;height:230px!important}
+
+/* pole */
+#sscLock #sscCard .ssc-lamp-arm{left:30px!important;top:68px!important;width:9px!important;height:366px!important;border-radius:3px!important;transform:none!important;z-index:2!important;
+  background:linear-gradient(90deg,#161e24,#8b99a2 38%,#3a4750 62%,#10171c)!important;box-shadow:3px 0 6px rgba(0,0,0,.55)!important}
+#sscLock #sscCard .ssc-lamp-arm::before,#sscLock #sscCard .ssc-lamp-arm::after{content:"";position:absolute;left:-3px;right:-3px;height:7px;border-radius:2px;background:linear-gradient(90deg,#161e24,#9aa8b1 40%,#2c3840 70%,#10171c);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+#sscLock #sscCard .ssc-lamp-arm::before{top:190px}
+#sscLock #sscCard .ssc-lamp-arm::after{top:6px}
+
+/* curved arm: quarter-circle bend (lower) + horizontal run (::after) */
+#sscLock #sscCard .ssc-lamp-lower{left:30px!important;top:18px!important;width:56px!important;height:56px!important;border-radius:0!important;transform:none!important;z-index:2!important;
+  background:radial-gradient(circle at 100% 100%,transparent 46.5px,#10171c 47px,#8b99a2 49.5px,#3a4750 53px,#10171c 55.5px,transparent 56px)!important}
+#sscLock #sscCard .ssc-lamp-lower::before{display:none!important}
+#sscLock #sscCard .ssc-lamp-lower::after{content:"";position:absolute;left:56px;top:0;width:96px;height:9px;border-radius:0 5px 5px 0;background:linear-gradient(180deg,#10171c,#8b99a2 35%,#3a4750 70%,#10171c)}
+
+/* bracket where the arm meets the lamp head */
+#sscLock #sscCard .ssc-lamp-joint{left:158px!important;top:20px!important;width:16px!important;height:14px!important;border-radius:3px!important;z-index:4!important;
+  background:linear-gradient(90deg,#10171c,#8b99a2 40%,#2c3840)!important;box-shadow:0 2px 4px rgba(0,0,0,.5)!important}
+
+/* lamp head */
+#sscLock #sscCard .ssc-lamp-shade{left:112px!important;top:30px!important;width:112px!important;height:28px!important;z-index:3!important;transform:rotate(0deg);transform-origin:50% 0;
+  border-radius:56px 56px 12px 12px/28px 28px 8px 8px!important;
+  background:linear-gradient(180deg,#8b99a2 0%,#46535c 28%,#1c262d 70%,#0d1317 100%)!important;border:1px solid rgba(221,233,232,.30)!important;
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.16),inset 0 -5px 8px rgba(0,0,0,.7),0 8px 18px rgba(0,0,0,.4)!important}
+#sscLock #sscCard .ssc-lamp-shade::after{left:6px!important;right:6px!important;bottom:-1px!important;height:5px!important;border-radius:0 0 8px 8px!important;
+  background:linear-gradient(180deg,#46535c,#1c262d)!important;box-shadow:none!important}
+#sscLock #sscCard .ssc-lamp-shade::before{left:12px!important;right:12px!important;width:auto!important;bottom:-7px!important;height:9px!important;border-radius:0 0 50% 50%/0 0 100% 100%!important;z-index:1;
+  background:linear-gradient(180deg,#fffbe8,#ffe19a 55%,#e0a548)!important}
+#sscLock.lamp-lit #sscCard .ssc-lamp-shade::before{filter:blur(1px) drop-shadow(0 0 10px rgba(255,223,160,.95)) drop-shadow(0 0 22px rgba(255,223,160,.6))!important}
+#sscLock.lamp-pulling #sscCard .ssc-lamp-shade{animation:sscStreetNod .48s cubic-bezier(.2,.8,.2,1)!important}
+@keyframes sscStreetNod{0%,100%{transform:rotate(0)}35%{transform:rotate(2.2deg)}70%{transform:rotate(-1.4deg)}}
+
+
+/* wall switch on the pole (replaces the pull cord). Click it, or let the cat do it. */
+#sscLock #sscCard .ssc-lamp-pull{--led:#3b2a22;left:21px!important;top:262px!important;width:26px!important;height:38px!important;transform:none!important;border-radius:5px!important;z-index:4!important;cursor:pointer;
+  background:radial-gradient(circle at 50% 6px,var(--led) 0 2px,transparent 3.2px),linear-gradient(#05090c,#05090c) 9px 12px/8px 20px no-repeat,linear-gradient(145deg,#79868f,#2a353c 55%,#10171c)!important;
+  border:1px solid rgba(221,233,232,.32)!important;box-shadow:0 4px 8px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.22)!important;transition:none!important;overflow:visible!important}
+#sscLock #sscCard .ssc-lamp-pull[aria-pressed="true"]{--led:#ffdf8a}
+#sscLock #sscCard .ssc-lamp-pull::before{content:""!important;position:absolute;left:-18px!important;right:-18px!important;top:-14px!important;bottom:-14px!important;background:transparent!important}
+#sscLock #sscCard .ssc-lamp-pull::after{content:"";position:absolute;left:9px!important;bottom:auto!important;top:23px!important;width:8px!important;height:11px!important;border-radius:3px!important;z-index:1;
+  background:linear-gradient(180deg,#efe2b4,#a68b4c)!important;box-shadow:0 1px 3px rgba(0,0,0,.6)!important;transition:top .18s ease!important}
+#sscLock #sscCard .ssc-lamp-pull[aria-pressed="true"]::after{top:11px!important;box-shadow:0 1px 3px rgba(0,0,0,.6),0 0 10px rgba(255,223,138,.55)!important}
+#sscLock #sscCard .ssc-lamp-caption{display:none!important}
+
+/* pole foot */
+#sscLock #sscCard .ssc-lamp-base{left:14px!important;top:432px!important;width:41px!important;height:11px!important;border-radius:3px!important;z-index:2!important;
+  background:linear-gradient(180deg,#6d7a83,#222c33 55%,#0a1015)!important;border:1px solid rgba(219,225,215,.22)!important;box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.2)!important}
+#sscLock #sscCard .ssc-lamp-base::before{content:"";position:absolute;left:8px;bottom:100%;width:23px;height:26px;clip-path:polygon(34% 0,66% 0,100% 100%,0 100%);background:linear-gradient(90deg,#161e24,#8b99a2 40%,#2c3840 75%,#10171c)}
+
+/* logo sits on a soft cream plate so it stays readable */
+#sscLock #sscCard .ssc-lux-side .ssc-lux-logo{width:min(250px,70%)!important;padding:12px 14px 8px!important;border-radius:18px!important;
+  background:radial-gradient(120% 100% at 50% 0%,#fffaf0,#f6e7cc)!important;border:1.5px solid rgba(224,184,98,.75)!important;
+  box-shadow:0 14px 30px rgba(0,0,0,.45),0 0 26px rgba(255,214,150,.18),inset 0 1px 0 #fff!important;opacity:.78;transition:opacity .8s ease}
+#sscLock.lamp-lit #sscCard .ssc-lux-side .ssc-lux-logo{opacity:1}
+#sscLock #sscCard .ssc-lux-side .ssc-lux-logo img,#sscLock.lamp-lit #sscCard .ssc-lux-side .ssc-lux-logo img{filter:none!important;animation:none!important}
+
+/* OFF: the lamp gives no light and the whole screen is dim. ON: light and a brighter screen. */
+#sscLock{transition:background .9s ease}
+#sscLock #sscCard{transition:filter .9s ease,box-shadow .9s ease}
+#sscLock:not(.lamp-lit){background:#02060a!important}
+#sscLock:not(.lamp-lit) #sscCard{filter:brightness(.62) saturate(.8)}
+#sscLock:not(.lamp-lit) #sscCard .ssc-lamp-glow,#sscLock:not(.lamp-lit) #sscCard .ssc-lamp-scene::before,#sscLock:not(.lamp-lit) #sscCard .ssc-lamp-scene::after,
+#sscLock:not(.lamp-lit) #sscCard .ssc-lamp-shade::before{opacity:0!important;animation:none!important}
+#sscLock:not(.lamp-lit) #sscCard .ssc-lamp-pull::after{box-shadow:none!important}
+#sscLock:not(.lamp-lit) #sscCard .ssc-lux-side .ssc-motes{opacity:0!important}
+#sscLock:not(.lamp-lit) #sscCard .ssc-lux-side .ssc-lux-logo{opacity:.55;box-shadow:0 10px 22px rgba(0,0,0,.5)!important}
+#sscLock:not(.lamp-lit) #sscCard{box-shadow:0 24px 80px rgba(0,0,0,.7)!important}
+#sscLock.lamp-lit{background:radial-gradient(90vmax 70vmax at 30% 35%,#1f3a4e,#0f2030 70%)!important}
+#sscLock.lamp-lit #sscCard{filter:brightness(1.12) saturate(1.08)}
+#sscLock.lamp-lit #sscCard .ssc-lamp-glow{opacity:.9!important}
+#sscLock.lamp-lit #sscCard .ssc-lamp-scene::before{opacity:.75!important}
+#sscLock.lamp-lit #sscCard .ssc-lamp-scene::after{opacity:.6!important}
+
+/* the cat */
+.sscCat{position:fixed;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none;opacity:0;transition:transform 0s linear,opacity .6s ease,filter .9s ease;will-change:transform}
+.sscCat.show{opacity:1}
+#sscLock:not(.lamp-lit) .sscCat{filter:brightness(.55) saturate(.8)}
+.sscCat .cat-in{position:absolute;left:-55px;bottom:0;width:110px;height:72px;transform-origin:50% 100%;transform:scale(1.35)}
+.sscCat.left .cat-in{transform:scale(-1.35,1.35)}
+.sscCat svg{position:absolute;bottom:0;overflow:visible;display:none}
+.sscCat .cs-sit{left:23px;width:64px;height:67px}
+.sscCat .cs-walk{left:0;width:110px;height:72px}
+.sscCat[data-pose="sit"] .cs-sit{display:block}
+.sscCat:not([data-pose="sit"]) .cs-walk{display:block}
+.sscCat .cs-walk{transform-origin:30px 68px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.sscCat[data-pose="reach"] .cs-walk{transform:rotate(-40deg)}
+.sscCat[data-pose="jump"] .cs-walk{transform:rotate(-14deg)}
+.sscCat .tail{animation:csTail 2.6s ease-in-out infinite alternate}
+.sscCat .cs-sit .tail{animation:csTailSit 3.2s ease-in-out infinite alternate}
+.sscCat[data-pose="walk"] .tail{animation:csTailWalk .7s ease-in-out infinite alternate}
+.sscCat .eye{animation:csBlink 4.6s infinite;transform-box:fill-box;transform-origin:50% 50%}
+.sscCat[data-pose="walk"] .bob{animation:csBob .5s ease-in-out infinite}
+.sscCat[data-pose="walk"] .leg.a{animation:csLeg .5s linear infinite}
+.sscCat[data-pose="walk"] .leg.b{animation:csLeg .5s linear infinite -.25s}
+.sscCat[data-pose="reach"] .leg.fn{animation:csTap .5s ease-in-out infinite alternate}
+.sscCat[data-pose="reach"] .leg.ff{transform:rotate(-70deg)}
+.sscCat[data-pose="jump"] .leg.fn,.sscCat[data-pose="jump"] .leg.ff{transform:rotate(-55deg)}
+.sscCat[data-pose="jump"] .leg.bn,.sscCat[data-pose="jump"] .leg.bf{transform:rotate(50deg)}
+.sscCat .cat-say{position:absolute;left:0;bottom:118px;transform:translate(-50%,6px) scale(.8);padding:4px 10px;border-radius:12px 12px 12px 3px;background:#fff7e6;color:#5a3b22;font:700 13px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.sscCat .cat-say.on{opacity:1;transform:translate(-50%,0) scale(1)}
+@keyframes csLeg{0%,100%{transform:rotate(28deg)}50%{transform:rotate(-28deg)}}
+@keyframes csTap{from{transform:rotate(-118deg)}to{transform:rotate(-96deg)}}
+@keyframes csBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes csTail{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}
+@keyframes csTailWalk{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes csTailSit{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+@keyframes csBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:reduce){.sscCat *{animation:none!important}}
+
+@media(max-width:760px){
+ #sscLock #sscCard .ssc-lamp-scene{width:330px!important;height:450px!important;transform:translateX(-34px) scale(.46)!important;transform-origin:top center!important;margin:0 auto -243px!important}
+ #sscLock #sscCard .ssc-lux-side .ssc-lux-logo{margin-top:-107px!important;width:150px!important;padding:6px 8px 4px!important;border-radius:12px!important}
+}
+@media(prefers-reduced-motion:reduce){#sscLock.lamp-pulling #sscCard .ssc-lamp-shade{animation:none!important}}
+</style>
+<script>
+/* A cat sits on the line at the bottom of the form, walks over to the switch on the street light pole and switches the light on. */
+(function(){
+  var SIT='<svg class="cs-sit" viewBox="0 0 80 84"><g class="tail" style="transform-origin:22px 78px"><path d="M22 79 C44 85 71 83 67 69" fill="none" stroke="#a3a6b2" stroke-width="6.5" stroke-linecap="round"/><path d="M67 69 C66 66 66 65 67 64" fill="none" stroke="#5d6070" stroke-width="6.5" stroke-linecap="round"/></g><path d="M20 81 C9 62 17 40 36 36 C55 40 63 62 55 81 Z" fill="#a3a6b2"/><path d="M26 44 q5 5 3 12 M35 41 q5 6 3 14 M44 43 q4 6 2 12" stroke="#7a7d8c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="31" cy="68" rx="13" ry="13" fill="#979aa7"/><path d="M24 62 q6 3 7 10" stroke="#7a7d8c" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="40" y="56" width="8" height="26" rx="4" fill="#d9dbe3"/><rect x="49" y="56" width="8" height="26" rx="4" fill="#d9dbe3"/><g transform="translate(46 27)"><path d="M-13 -3 C-17 -11 -12 -17 -4 -13 C-7 -10 -9 -7 -10 -3 Z" fill="#8c8fa0"/><path d="M-12 -6 C-11 -10 -8 -12 -6 -11" stroke="#6b6e7e" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M4 -13 C12 -17 17 -11 13 -3 L9 -3 C8 -7 6 -10 4 -13 Z" fill="#8c8fa0"/><path d="M12 -6 C11 -10 9 -12 7 -11" stroke="#6b6e7e" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle r="14" fill="#a3a6b2"/><path d="M-3 -13 v5 M3 -13 v5" stroke="#7a7d8c" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="-4" cy="6" rx="6" ry="5" fill="#b9bcc8"/><ellipse cx="13" cy="6" rx="6" ry="5" fill="#b9bcc8"/><g class="eye"><ellipse cx="2" cy="-1" rx="3" ry="3.4" fill="#e3ad45"/><ellipse cx="2.6" cy="-1" rx="1.1" ry="2.6" fill="#1d150f"/></g><g class="eye"><ellipse cx="10" cy="-1" rx="3" ry="3.4" fill="#e3ad45"/><ellipse cx="10.6" cy="-1" rx="1.1" ry="2.6" fill="#1d150f"/></g><path d="M12 4 l3 0 l-1.5 2 z" fill="#c98e96"/><path d="M12.5 7 q-1 2 -3 2 M12.5 7 q1 2 3 2" stroke="#5d6070" stroke-width="1" fill="none"/><path d="M14 4 l9 -2 M14 6 l9 2" stroke="#d9dbe3" stroke-width=".8"/></g></svg>',WALK='<svg class="cs-walk" viewBox="0 0 110 72"><g class="tail" style="transform-origin:18px 36px"><path d="M18 36 C3 35 -2 17 8 6" fill="none" stroke="#a3a6b2" stroke-width="6.5" stroke-linecap="round"/><path d="M8 6 C9 4 10 3 11 2" fill="none" stroke="#5d6070" stroke-width="6.5" stroke-linecap="round"/></g><g class="leg b bf" style="transform-origin:30px 44px"><rect x="27" y="44" width="7" height="25" rx="3.5" fill="#8b8e9b"/></g><g class="leg a ff" style="transform-origin:76px 44px"><rect x="73" y="44" width="7" height="25" rx="3.5" fill="#8b8e9b"/></g><g class="bob"><ellipse cx="48" cy="38" rx="32" ry="15" fill="#a3a6b2"/><path d="M33 25 q4 8 0 15 M45 23 q4 9 0 17 M58 24 q4 8 0 16" stroke="#7a7d8c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="72" cy="44" rx="9" ry="10" fill="#d9dbe3"/><g transform="translate(87 28)"><path d="M-13 -3 C-17 -11 -12 -17 -4 -13 C-7 -10 -9 -7 -10 -3 Z" fill="#8c8fa0"/><path d="M-12 -6 C-11 -10 -8 -12 -6 -11" stroke="#6b6e7e" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M4 -13 C12 -17 17 -11 13 -3 L9 -3 C8 -7 6 -10 4 -13 Z" fill="#8c8fa0"/><path d="M12 -6 C11 -10 9 -12 7 -11" stroke="#6b6e7e" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle r="13" fill="#a3a6b2"/><path d="M-3 -12 v5 M3 -12 v5" stroke="#7a7d8c" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="-4" cy="6" rx="5.5" ry="4.5" fill="#b9bcc8"/><ellipse cx="12" cy="6" rx="5.5" ry="4.5" fill="#b9bcc8"/><g class="eye"><ellipse cx="1" cy="-1" rx="2.8" ry="3.2" fill="#e3ad45"/><ellipse cx="1.6" cy="-1" rx="1" ry="2.4" fill="#1d150f"/></g><g class="eye"><ellipse cx="8.5" cy="-1" rx="2.8" ry="3.2" fill="#e3ad45"/><ellipse cx="9.1" cy="-1" rx="1" ry="2.4" fill="#1d150f"/></g><path d="M11 4 l3 0 l-1.5 2 z" fill="#c98e96"/><path d="M13 4 l9 -2 M13 6 l9 2" stroke="#d9dbe3" stroke-width=".8"/></g></g><g class="leg a bn" style="transform-origin:25px 44px"><rect x="22" y="44" width="7" height="25" rx="3.5" fill="#a3a6b2"/><rect x="22" y="63" width="7" height="6" rx="3" fill="#d9dbe3"/></g><g class="leg b fn" style="transform-origin:69px 44px"><rect x="66" y="44" width="7" height="25" rx="3.5" fill="#a3a6b2"/><rect x="66" y="63" width="7" height="6" rx="3" fill="#d9dbe3"/></g></svg>';
+  var lock=document.getElementById('sscLock'),card=document.getElementById('sscCard');if(!lock||!card)return;
+  var cat=null,timers=[],gen=0,state='idle',lastPos={x:0,y:0},fired=false,REACHX=58;
+  function $(s){return card.querySelector(s)}
+  function T(f,ms){var t=setTimeout(f,ms);timers.push(t);return t}
+  function clr(){timers.forEach(clearTimeout);timers=[]}
+  function api(){return window.sscLampApi}
+  function fire(){if(fired)return;fired=true;var a=api();if(a&&!a.lit())a.set(true)}
+
+  /* synthesized meow: a gliding voice tone through moving "mouth" filters (no audio file needed) */
+  var AC=null;
+  function ctx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+  function voice(a,dest,t,k){
+    var d=.62*k,o=a.createOscillator(),lfo=a.createOscillator(),lg=a.createGain(),f1=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(430,t);o.frequency.linearRampToValueAtTime(820,t+d*.3);o.frequency.linearRampToValueAtTime(480,t+d);
+    lfo.frequency.value=6.5;lg.gain.value=14;lfo.connect(lg);lg.connect(o.frequency);
+    f1.type='bandpass';f1.Q.value=4;f1.frequency.setValueAtTime(800,t);f1.frequency.linearRampToValueAtTime(1900,t+d*.35);f1.frequency.linearRampToValueAtTime(950,t+d);
+    f2.type='lowpass';f2.frequency.value=3400;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.06);g.gain.setValueAtTime(.5,t+d*.55);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(f1);f1.connect(f2);f2.connect(g);g.connect(dest);
+    o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);
+  }
+  function meow(k){var a=ctx();if(!a||a.state!=='running')return;var m=a.createGain();m.gain.value=.7;m.connect(a.destination);voice(a,m,a.currentTime+.02,k||1)}
+  function say(t){if(!cat)return;var el=cat.querySelector('.cat-say');if(!el)return;el.textContent=t;el.classList.add('on');setTimeout(function(){el.classList.remove('on')},1400)}
+  ['pointerdown','keydown'].forEach(function(e){lock.addEventListener(e,function(){ctx()},{passive:true})});
+  function make(){if(cat&&cat.isConnected)return;cat=document.createElement('div');cat.className='sscCat';cat.setAttribute('aria-hidden','true');cat.innerHTML='<div class="cat-in">'+SIT+WALK+'</div><div class="cat-say"></div>';lock.appendChild(cat)}
+  function put(x,y,ms,ease){cat.style.transition='transform '+(ms||0)+'ms '+(ease||'linear')+',opacity .6s ease,filter .9s ease';cat.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';lastPos={x:x,y:y}}
+  function pose(p){cat.dataset.pose=p}
+  function face(left){cat.classList.toggle('left',!!left)}
+  function geo(){
+    var foot=$('.ssc-lux-foot'),sw=$('.ssc-lamp-pull'),base=$('.ssc-lamp-base');if(!foot||!sw||!base||lock.hidden)return null;
+    var f=foot.getBoundingClientRect(),s=sw.getBoundingClientRect(),b=base.getBoundingClientRect();if(!f.width||!s.width)return null;
+    var small=window.innerWidth<761;
+    return {sitX:Math.min(f.right-75,f.left+f.width*.82),floorY:f.top+1,swX:s.left+s.width/2,swY:s.top+s.height/2,
+      homeX:small?b.left-38:b.right+92,homeY:b.bottom-2,homeLeft:!small}
+  }
+  function jump(x,y,done){
+    var apex=Math.min(lastPos.y,y)-46,mx=(lastPos.x+x)/2;pose('jump');
+    put(mx,apex,300,'ease-out');T(function(){put(x,y,300,'ease-in')},300);T(done,620);
+  }
+  function walkTo(x,y,done){
+    if(Math.abs(y-lastPos.y)>14){walkTo(x,lastPos.y,function(){jump(x,y,done)});return}
+    var ms=Math.max(200,Math.abs(lastPos.x-x)/.17);face(x<lastPos.x);pose('walk');put(x,y,ms);T(done,ms+40);
+  }
+  function rest(g){pose('sit');face(g.homeLeft);put(g.homeX,g.homeY,0);state='done'}
+  function run(){
+    clr();gen++;var me=gen;fired=false;make();state='wait';
+    (function wait(n){
+      if(me!==gen)return;var g=geo();
+      if(!g){if(n>120){return}T(function(){wait(n+1)},150);return}
+      var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+      pose('sit');face(true);put(g.sitX,g.floorY,0);cat.classList.add('show');
+      if(reduce){T(function(){fire();rest(geo()||g)},400);return}
+      T(function(){
+        if(me!==gen)return;var g1=geo();if(!g1){fire();return}
+        state='walk';meow(.8);say('Mew!');var tx=g1.swX+REACHX;
+        walkTo(tx,g1.floorY,function(){
+          if(me!==gen)return;var g2=geo()||g1,ty=g2.swY+58;
+          function press(){pose('reach');face(true);state='reach';meow(1.15);say('Meow!');T(function(){fire()},700);T(function(){
+              if(me!==gen)return;var g3=geo()||g2;state='leave';
+              walkTo(g3.homeX,g3.homeY,function(){if(me!==gen)return;var g4=geo()||g3;rest(g4)})
+          },1700)}
+          if(Math.abs(ty-lastPos.y)>14)jump(tx,ty,press);else press();
+        });
+      },1800);
+    })(0);
+  }
+  var rl=0;function relayout(){clearTimeout(rl);rl=setTimeout(function(){
+    var g=geo();if(!g||!cat)return;
+    if(state==='wait')put(g.sitX,g.floorY,0);else if(state==='done')rest(g)},120)}
+  window.addEventListener('resize',relayout);lock.addEventListener('scroll',relayout);
+  new MutationObserver(relayout).observe(card,{childList:true});
+  /* when the sign-in screen is shown again (after sign-out), the light starts off and the cat comes back */
+  new MutationObserver(function(){if(!lock.hidden&&state==='done'&&api()&&api().lit()){}}).observe(lock,{attributes:true,attributeFilter:['hidden']});
+  window.sscCat={run:run,_voice:voice};
+})();
+</script>

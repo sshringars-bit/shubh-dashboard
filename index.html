@@ -17747,13 +17747,13 @@ function enter(u,isNew){
   card.classList.add('out');lock.classList.add('ssc-leaving');
   $('#sscWelHi').textContent=isNew?'Welcome':'Welcome back';$('#sscWelName').textContent=u.name;(function(){var av=$('#sscWelAv');if(!av)return;av.innerHTML='';if(u.photo){var im=document.createElement('img');im.alt='';im.src=u.photo;av.appendChild(im);av.className='ssc-wel-av ph'}else{av.className='ssc-wel-av';av.textContent=String(u.name||'?').trim().charAt(0).toUpperCase()}})();
   welTimers.forEach(clearTimeout);welTimers=[];
-  /* cinematic sequence: 0s card recedes -> .7s screen dissolves into the dashboard -> 1.2s welcome animation */
-  welTimers.push(setTimeout(function(){lock.classList.add('ssc-dissolve');applyAccess(u);renderBar();lockPage(false);document.body.classList.add('ssc-dash-in')},700));
-  welTimers.push(setTimeout(function(){wel.hidden=false;void wel.offsetWidth;wel.classList.add('on')},1200));
-  welTimers.push(setTimeout(function(){lock.hidden=true;lock.classList.remove('ssc-leaving','ssc-dissolve')},1700));
-  welTimers.push(setTimeout(function(){document.body.classList.remove('ssc-dash-in')},2000));
-  welTimers.push(setTimeout(function(){wel.classList.remove('on')},4800));
-  welTimers.push(setTimeout(function(){wel.hidden=true},5400));
+  /* Safety-first: unlock the dashboard immediately; animation is cosmetic only. */
+  applyAccess(u);renderBar();lockPage(false);document.body.classList.add('ssc-dash-in');
+  welTimers.push(setTimeout(function(){lock.classList.add('ssc-dissolve');lock.hidden=true;lock.classList.remove('ssc-leaving')},450));
+  welTimers.push(setTimeout(function(){wel.hidden=false;void wel.offsetWidth;wel.classList.add('on')},600));
+  welTimers.push(setTimeout(function(){document.body.classList.remove('ssc-dash-in')},1000));
+  welTimers.push(setTimeout(function(){wel.classList.remove('on')},4200));
+  welTimers.push(setTimeout(function(){wel.hidden=true;lock.classList.remove('ssc-dissolve')},4800));
 }
 function enterSilently(u){cur=u;lock.hidden=true;applyAccess(u);renderBar();lockPage(false)}
 function signOut(msg){
@@ -19305,33 +19305,13 @@ var tt=$('tab-tracker');if(tt)tt.addEventListener('click',function(){setTimeout(
 @media(prefers-reduced-motion:reduce){#sscCard .ssc-go .ssc-spin{animation-duration:1.6s}}
 </style>
 <script>
-/* ===== LUXURY STEP 1G: show a short spinner on the Sign in button, then run the normal sign-in ===== */
+/* ===== LOGIN SAFETY FIX: do not intercept/delay the real authentication submit ===== */
 (function(){
   var card=document.getElementById('sscCard');if(!card)return;
-  var passing=false,busy=false;
-  card.addEventListener('submit',function(e){
-    if(passing)return;
-    var form=e.target,btn=form&&form.querySelector?form.querySelector('.ssc-go'):null;
-    if(!btn||busy)return;
-    if(String(btn.textContent).trim().toLowerCase()!=='sign in')return;
-    var u=form.querySelector('#sscU'),p=form.querySelector('#sscP');
-    if(!u||!p||!u.value.trim()||!p.value)return; /* empty fields: let the normal message show at once */
-    e.preventDefault();e.stopImmediatePropagation();
-    busy=true;
-    var old=btn.innerHTML;
-    btn.style.height=btn.offsetHeight+'px';
-    btn.classList.add('is-loading');btn.disabled=true;btn.setAttribute('aria-busy','true');
-    btn.innerHTML='<span class="ssc-spin" aria-hidden="true"></span>Signing in\u2026';
-    setTimeout(function(){
-      passing=true;
-      try{if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}catch(x){}
-      passing=false;busy=false;
-      /* success: card.out is set, so the golden loader stays on screen while the card recedes. Failure: bring the button back. */
-      if(!card.classList.contains('out')){
-        try{btn.classList.remove('is-loading');btn.disabled=false;btn.removeAttribute('aria-busy');btn.style.height='';btn.innerHTML=old}catch(x){}
-      }
-    },1150);
-  },true);
+  card.addEventListener('submit',function(){
+    var btn=card.querySelector('.ssc-go');
+    if(btn){btn.classList.remove('is-loading');btn.disabled=false;btn.removeAttribute('aria-busy');btn.style.height='';}
+  },false);
 })();
 </script>
 <style id="sscLuxWelcome">/* ===== LUXURY STEP 1I: welcome screen, logo fades in smoothly (CSS only) ===== */

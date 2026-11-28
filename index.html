@@ -22110,6 +22110,7 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
 #sscLock.ivl .ivl-dots button{all:unset;box-sizing:border-box;width:7px;height:7px;border-radius:7px;background:rgba(255,233,184,.5);cursor:pointer;transition:width .35s ease,background .35s ease}
 #sscLock.ivl .ivl-dots button:hover{background:rgba(255,233,184,.85)}
 #sscLock.ivl .ivl-dots button[aria-current="true"]{width:22px;background:#f2b84a}
+#sscLock.ivl-halt .ivl-gal *{animation-play-state:paused!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){#sscLock.ivl .ivl-sc-a .ph.kb,#sscLock.ivl .ivl-sc-b .fc,#sscLock.ivl .ivl-sc-c .trk{animation:none!important}}
 </style>
 <script id="sscLoginGalleryJs">
@@ -22121,7 +22122,7 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
   var lock=document.getElementById('sscLock'),card=document.getElementById('sscCard');
   if(!lock||!card)return;
   var KEY='ssc-login-gallery-v1',NAMES=['Showcase','Floating','Gallery','Mosaic'];
-  var imgs=[],sh=[],cur=0,timer=0,kbT=0,flT=0,userAt=0,busy=false,lastSig='',lastAt=0;
+  var imgs=[],sh=[],cur=0,timer=0,kbT=0,flT=0,userAt=0,busy=false,halted=false,hiddenAt=Date.now(),lastSig='',lastAt=0;
   var RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 
   /* ---- storage (same IndexedDB the dashboard uses) ---- */
@@ -22140,22 +22141,22 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
   /* while signed in: refresh the cache from the Products tab */
   function sync(){
     if(busy||!lock.hidden||typeof window.sscProductList!=='function')return;
-    if(lastSig&&Date.now()-lastAt<600000)return;
+    if(Date.now()-hiddenAt<45000||Date.now()-lastAt<(lastSig?600000:60000))return;
+    lastAt=Date.now();
     var list;try{list=window.sscProductList()}catch(e){return}
     var src=[];list.forEach(function(p){var d=p.images&&p.images[0];if(d)src.push(d)});
     if(!src.length)return;
-    lastAt=Date.now();
     var sig=src.length+':'+src[0].length+':'+src[src.length-1].length;
     if(sig===lastSig)return;
     busy=true;
     Promise.resolve(makeFrom(src)).then(function(a){if(a&&a.length)lastSig=sig;busy=false},function(){busy=false});
   }
-  setInterval(sync,15000);
+  setInterval(sync,30000);
 
   /* ---- scenes ---- */
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
   function P(i){return sh[((i%sh.length)+sh.length)%sh.length]}
-  function T(s,c){return '<img'+(c?' class="'+c+'"':'')+' alt="" draggable="false" src="'+s+'">'}
+  function T(s,c){return '<img'+(c?' class="'+c+'"':'')+' alt="" draggable="false" decoding="async" src="'+s+'">'}
   function rnd(a,b){return a+Math.random()*(b-a)}
 
   function build(a){
@@ -22164,16 +22165,13 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
     /* A showcase */
     var A=document.createElement('div');A.className='ivl-sc ivl-sc-a';
     for(i=0;i<Math.min(8,Math.max(2,sh.length));i++)A.insertAdjacentHTML('beforeend',T(P(i),'ph'));
-    /* B floating cards */
     var B=document.createElement('div');B.className='ivl-sc ivl-sc-b';
-    var xs=[3,50,24,52,12],rs=[-7,6,-4,8,-9];
-    for(i=0;i<5;i++){var d=rnd(20,27);B.insertAdjacentHTML('beforeend','<div class="fc" style="--x:'+xs[i]+'%;--r:'+rs[i]+'deg;--sw:'+Math.round(rnd(-18,18))+'px;--d:'+d.toFixed(1)+'s;--dl:-'+(i*d/5).toFixed(1)+'s">'+T(P(i+2))+'</div>')}
-    /* C two reels */
     var C=document.createElement('div');C.className='ivl-sc ivl-sc-c';
-    for(var c=0;c<2;c++){h='';for(var r=0;r<2;r++)for(i=0;i<5;i++)h+=T(P(i+c*3+1));C.insertAdjacentHTML('beforeend','<div class="col"><div class="trk" style="--d:'+(c?31:38)+'s">'+h+'</div></div>')}
-    /* D mosaic */
     var D=document.createElement('div');D.className='ivl-sc ivl-sc-d';
-    for(i=0;i<6;i++)D.insertAdjacentHTML('beforeend','<div class="tl"><div class="fl">'+T(P(i+4))+T(P(i+10))+'</div></div>');
+    /* scenes B, C and D are filled the first time they are shown */
+    B._fill=function(){var xs=[3,50,24,52,12],rs=[-7,6,-4,8,-9];for(var i=0;i<5;i++){var d=rnd(20,27);B.insertAdjacentHTML('beforeend','<div class="fc" style="--x:'+xs[i]+'%;--r:'+rs[i]+'deg;--sw:'+Math.round(rnd(-18,18))+'px;--d:'+d.toFixed(1)+'s;--dl:-'+(i*d/5).toFixed(1)+'s">'+T(P(i+2))+'</div>')}};
+    C._fill=function(){for(var c=0;c<2;c++){var h='';for(var r=0;r<2;r++)for(var i=0;i<5;i++)h+=T(P(i+c*3+1));C.insertAdjacentHTML('beforeend','<div class="col"><div class="trk" style="--d:'+(c?31:38)+'s">'+h+'</div></div>')}};
+    D._fill=function(){for(var i=0;i<6;i++)D.insertAdjacentHTML('beforeend','<div class="tl"><div class="fl">'+T(P(i+4))+T(P(i+10))+'</div></div>')};
     [A,B,C,D].forEach(function(s){g.appendChild(s)});
     a.insertBefore(g,a.firstChild);
     a.classList.add('has-gal');
@@ -22199,7 +22197,8 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
   function go(i){
     var g=card.querySelector('.ivl-gal');if(!g)return;
     cur=(i+4)%4;
-    var sc=g.children,dots=card.querySelectorAll('.ivl-dots button');
+    var sc=g.children;if(sc[cur]&&sc[cur]._fill){var ff=sc[cur]._fill;sc[cur]._fill=null;ff()}
+    var dots=card.querySelectorAll('.ivl-dots button');
     for(var k=0;k<sc.length;k++)sc[k].classList.toggle('on',k===cur);
     for(k=0;k<dots.length;k++)dots[k].setAttribute('aria-current',k===cur?'true':'false');
     clearInterval(kbT);clearInterval(flT);
@@ -22208,6 +22207,7 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
     if(cur===3&&!RM)flT=setInterval(function(){if(!lock.hidden&&!document.hidden)stepD(g)},2300);
   }
   function ensure(){
+    if(halted)return;
     var a=card.querySelector('.ivl-anim');if(!a)return;
     var g=a.querySelector('.ivl-gal');
     if(!imgs.length){if(g){clearInterval(timer);clearInterval(kbT);clearInterval(flT);g.remove();var dd=a.querySelector('.ivl-dots');if(dd)dd.remove();a.classList.remove('has-gal')}return}
@@ -22222,7 +22222,13 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
     readCache().then(function(a){return a.length?a:seedLocal()}).then(function(a){imgs=a||[];ensure()},function(){})
   }
   new MutationObserver(function(){ensure()}).observe(card,{childList:true,subtree:true});
-  new MutationObserver(function(){if(!lock.hidden)setTimeout(load,60)}).observe(lock,{attributes:true,attributeFilter:['hidden']});
+  /* the moment sign-in starts, freeze and stop all gallery work so the dashboard opens without competition */
+  function halt(){halted=true;clearInterval(timer);clearInterval(kbT);clearInterval(flT);lock.classList.add('ivl-halt')}
+  new MutationObserver(function(){
+    if(lock.hidden||lock.classList.contains('ssc-leaving')){if(!halted)halt();hiddenAt=Date.now();return}
+    if(halted){halted=false;lock.classList.remove('ivl-halt');setTimeout(load,60)}
+  }).observe(lock,{attributes:true,attributeFilter:['hidden','class']});
+  if(lock.hidden)halt();
   load();
 })();
 </script>

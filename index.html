@@ -21735,7 +21735,10 @@ html body #sscLock #sscCard .ssc-lux-foot .ssc-clock .w em{color:#9c867a!importa
 </style>
 
 <style id="sscLockHiddenFix">/* FIX: the ivory login look forced display:flex!important, so the lock screen never hid after sign-in. This restores [hidden]. */
-html body #sscLock.ivl[hidden],html body #sscLock[hidden]{display:none!important}</style>
+html body #sscLock.ivl[hidden],html body #sscLock[hidden]{display:none!important}
+/* Show the Themed Mode / Animations box again on the login screen */
+html body #sscLock#sscLock.ivl aside.ssc-theme-dock{display:block!important;position:relative!important;inset:auto!important;transform:none!important;flex:0 0 245px!important;width:245px!important;max-height:calc(100vh - 48px)!important;overflow:auto!important;margin:0 14px 0 0!important;order:-1}
+@media(max-width:1100px){html body #sscLock#sscLock.ivl aside.ssc-theme-dock{display:none!important}}</style>
 <style id="sscIvoryBurgundyLogin">
 /* ===== LOGIN LOOK: Ivory festive panel + Burgundy & Gold card (visual only; sign-in logic untouched) =====
    Everything is scoped to #sscLock.ivl. To go back to the previous login look, remove class "ivl" (or delete this block). */

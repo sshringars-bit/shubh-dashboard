@@ -2903,6 +2903,7 @@ var state={orders:[],loaded:false,canWrite:true,filter:'all',q:'',editing:null,m
 var db=null,dl=null;
 state.shown=[];
 state.products=[];state.pLoaded=false;state.tab='orders';state.dYear=String(new Date().getFullYear());state.dMonth=String(new Date().getMonth()+1).padStart(2,'0');state.pq='';state.pEditing=null;state.pImages=[];state.pOrig=[];state.pimgs={};state.lb=null;
+window.__sscState=state;
 var PKEY='ssc-products-v1',TAB_KEY='ssc-tab';
 
 
@@ -15966,6 +15967,144 @@ html[data-theme*="dark"] #kpiRow .kpi-cap span{color:var(--ink-3)!important}
 }
 @media(prefers-reduced-motion:reduce){.ssc-lamp-glow{animation:none}}
 </style>
+<style id="sscProdShowCss">
+/* ===== LOGIN BOX 1: shuffled product slideshow with changing animations + festival sparkles (wide screens) ===== */
+.ps-show{display:none}
+@media(min-width:1000px){
+html body #sscLock#sscLock.ivl #sscCard .ssc-lux-side .ps-show{display:block;position:absolute;inset:0;z-index:1;border-radius:30px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease;--ps-acc:#f3cf8c;background:#1a0a10}
+.ps-show.on{opacity:1!important}
+.ps-show[data-t="diwali"]{--ps-acc:#ffd36f}.ps-show[data-t="navratri"]{--ps-acc:#ff9eaa}.ps-show[data-t="wedding"]{--ps-acc:#f8d5cb}.ps-show[data-t="rakhi"]{--ps-acc:#ffc36e}
+.ps-show[data-t="janmashtami"]{--ps-acc:#8de6df}.ps-show[data-t="christmas"]{--ps-acc:#e8fff2}.ps-show[data-t="holi"]{--ps-acc:#f8a5e8}
+.ps-show::before{content:"";position:absolute;inset:9px;border:1px solid var(--ps-acc);border-radius:23px;opacity:.55;z-index:5;pointer-events:none}
+.ps-show::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(14,4,8,.5) 0,rgba(14,4,8,0) 22%,rgba(14,4,8,0) 70%,rgba(14,4,8,.6) 100%)}
+.ps-slide{position:absolute;inset:0;opacity:0;z-index:1}
+.ps-slide.in{opacity:1;z-index:2}
+.ps-slide.out{opacity:0;transition:opacity 1.2s ease .2s;z-index:1}
+.ps-bg{position:absolute;left:-8%;top:-8%;width:116%;height:116%;object-fit:cover;filter:blur(24px) saturate(1.2) brightness(.7)}
+.ps-slide.in .ps-bg{animation:psBg 8s ease-out both}
+.ps-area{position:absolute;left:7%;right:7%;top:62px;bottom:104px;display:flex;align-items:center;justify-content:center}
+.ps-card{position:relative;flex:none;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 20px 46px rgba(0,0,0,.5),0 0 0 3px rgba(255,255,255,.92),0 0 30px var(--ps-acc)}
+.ps-fg{display:block;width:100%;height:100%;object-fit:cover}
+.ps-name{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);max-width:82%;padding:5px 14px;border-radius:999px;background:rgba(26,10,14,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--ps-acc);color:#fff4dd;font:700 .72rem Inter,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:6;opacity:0}
+.ps-slide.in .ps-name{animation:psName .9s ease .7s both}
+.ps-slide.in.an-zoom .ps-card{animation:psZoom 1.1s cubic-bezier(.2,.8,.2,1) both,psFloat 6s ease-in-out 1.1s infinite alternate}
+.ps-slide.in.an-slide .ps-card{animation:psSlide 1.2s cubic-bezier(.2,.8,.2,1) both,psFloat 6s ease-in-out 1.2s infinite alternate}
+.ps-slide.in.an-flip .ps-card{animation:psFlip 1.2s cubic-bezier(.2,.8,.2,1) both,psFloat 6s ease-in-out 1.2s infinite alternate}
+.ps-slide.in.an-curtain .ps-card{animation:psCurtain 1.1s cubic-bezier(.65,0,.25,1) both,psFloat 6s ease-in-out 1.1s infinite alternate}
+.ps-slide.in.an-rise .ps-card{animation:psRise 1.1s cubic-bezier(.2,.8,.2,1) both,psFloat 6s ease-in-out 1.1s infinite alternate}
+.ps-slide.in.an-drop .ps-card{animation:psDrop 1.3s cubic-bezier(.3,.7,.3,1) both,psFloat 6s ease-in-out 1.3s infinite alternate}
+.ps-slide.in.an-iris .ps-card{animation:psIris 1.2s cubic-bezier(.4,0,.2,1) both,psFloat 6s ease-in-out 1.2s infinite alternate}
+@keyframes psBg{from{transform:scale(1.02)}to{transform:scale(1.16) translate(-1.5%,1%)}}
+@keyframes psZoom{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:none}}
+@keyframes psSlide{from{opacity:0;transform:translateX(120%) rotate(9deg)}60%{opacity:1;transform:translateX(-3%) rotate(-1.5deg)}to{opacity:1;transform:none}}
+@keyframes psFlip{from{opacity:0;transform:perspective(900px) rotateY(-85deg)}to{opacity:1;transform:perspective(900px) rotateY(0)}}
+@keyframes psCurtain{from{clip-path:inset(0 50% 0 50% round 20px)}to{clip-path:inset(0 0 0 0 round 20px)}}
+@keyframes psRise{from{opacity:0;transform:translateY(90px) scale(.95);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes psDrop{from{opacity:0;transform:translateY(-130%) rotate(-12deg)}55%{opacity:1;transform:translateY(4%) rotate(3deg)}75%{transform:translateY(-1.5%) rotate(-1deg)}to{opacity:1;transform:none}}
+@keyframes psIris{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(78% at 50% 50%)}}
+@keyframes psFloat{from{translate:0 0;scale:1}to{translate:0 -8px;scale:1.03}}
+@keyframes psName{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+.ps-fx{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.ps-fx i{position:absolute;bottom:-34px;font-style:normal;line-height:1;opacity:0;text-shadow:0 0 10px var(--ps-acc);animation:psUp linear infinite}
+@keyframes psUp{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),-780px) rotate(40deg)}}
+}
+@media(prefers-reduced-motion:reduce){
+.ps-slide.in .ps-card,.ps-slide.in .ps-bg,.ps-fx i{animation:none!important}
+.ps-slide.in .ps-card{opacity:1}
+.ps-fx{display:none}
+}
+</style>
+<script id="sscProdShow">
+/* Login box 1: shuffles every product photo, plays a different animation for each, and sparkles in the colours of the current festival theme. Visual only; sign-in logic untouched. */
+(function(){try{
+var MQ=window.matchMedia('(min-width:1000px)'),HOLD=5800;
+var AN=['zoom','slide','flip','curtain','rise','drop','iris'];
+var EMO={classic:['✨'],diwali:['🪔','✨'],navratri:['🌺','✿'],wedding:['💍','✨'],rakhi:['🧿','🎀'],janmashtami:['🦚','🪈'],christmas:['❄️','✨'],holi:['🎨','✿']};
+var list=[],sig='',order=[],pos=-1,lastAn='',lastSrc='',show=null,cur=null,timer=null,theme='';
+function lock(){return document.getElementById('sscLock')}
+function collect(){
+  var st=window.__sscState,out=[],seen={};if(!st)return out;
+  var names={};(st.products||[]).forEach(function(p){names[p.id]=p.name||''});
+  function add(d,n){if(typeof d==='string'&&/^data:image\//.test(d)&&!seen[d]){seen[d]=1;out.push({src:d,name:n||''})}}
+  if(st.pimgs)Object.keys(st.pimgs).forEach(function(pid){(st.pimgs[pid]||[]).forEach(function(d){add(d,names[pid])})});
+  (st.products||[]).forEach(function(p){if(Array.isArray(p.images))p.images.forEach(function(d){add(d,p.name)})});
+  return out;
+}
+function refresh(){
+  var n=collect(),s=n.length+'|'+n.reduce(function(a,x){return a+x.src.length},0);
+  if(s!==sig){sig=s;list=n;order=[];pos=-1}
+}
+function reshuffle(){
+  order=list.map(function(_,i){return i});
+  for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t}
+  if(order.length>1&&list[order[0]].src===lastSrc){var k=order.shift();order.push(k)}
+  pos=-1;
+}
+function nextItem(){if(!order.length||pos>=order.length-1)reshuffle();pos++;var it=list[order[pos]];lastSrc=it.src;return it}
+function nextAn(){var a;do{a=AN[Math.floor(Math.random()*AN.length)]}while(a===lastAn&&AN.length>1);lastAn=a;return a}
+function themeNow(){var l=lock();return(l&&l.getAttribute('data-ssc-theme'))||'classic'}
+function sparkle(){
+  if(!show)return;var fx=show.querySelector('.ps-fx');if(!fx)return;
+  theme=themeNow();show.setAttribute('data-t',theme);
+  var set=EMO[theme]||EMO.classic;fx.innerHTML='';
+  for(var i=0;i<12;i++){var e=document.createElement('i');e.textContent=set[i%set.length];
+    e.style.left=(4+Math.random()*90)+'%';e.style.fontSize=(12+Math.random()*10)+'px';
+    e.style.animationDuration=(10+Math.random()*7)+'s';e.style.animationDelay=(-Math.random()*14)+'s';
+    e.style.setProperty('--dx',(Math.round(Math.random()*80)-40)+'px');fx.appendChild(e)}
+}
+function mount(){
+  var side=document.querySelector('#sscCard .ssc-lux-side');if(!side)return null;
+  var s=side.querySelector('.ps-show');
+  if(!s){s=document.createElement('div');s.className='ps-show';s.setAttribute('aria-hidden','true');s.innerHTML='<div class="ps-fx"></div>';side.appendChild(s);show=s;cur=null;sparkle()}
+  show=s;return s;
+}
+function build(it,done){
+  var im=new Image();
+  im.onload=function(){done(im)};im.onerror=function(){done(null)};
+  im.src=it.src;
+  if(im.decode)im.decode().then(function(){done(im)},function(){});
+}
+function showNext(){
+  var it=nextItem(),fired=false;
+  build(it,function(im){
+    if(fired||!im||!show)return;fired=true;
+    var W=show.clientWidth,H=show.clientHeight,aw=W*.86,ah=H-166;if(aw<50||ah<50)return;
+    var sc=Math.min(aw/im.naturalWidth,ah/im.naturalHeight),cw=Math.round(im.naturalWidth*sc),ch=Math.round(im.naturalHeight*sc);
+    var sl=document.createElement('div');sl.className='ps-slide';
+    var bg=document.createElement('img');bg.className='ps-bg';bg.alt='';bg.src=it.src;
+    var ar=document.createElement('div');ar.className='ps-area';
+    var cd=document.createElement('div');cd.className='ps-card';cd.style.width=cw+'px';cd.style.height=ch+'px';
+    var fg=document.createElement('img');fg.className='ps-fg';fg.alt='';fg.src=it.src;fg.draggable=false;
+    cd.appendChild(fg);ar.appendChild(cd);sl.appendChild(bg);sl.appendChild(ar);
+    if(it.name){var nm=document.createElement('div');nm.className='ps-name';nm.textContent=it.name;sl.appendChild(nm)}
+    show.insertBefore(sl,show.querySelector('.ps-fx'));
+    var old=cur&&show.contains(cur)?cur:null,an=nextAn();
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      if(old){old.classList.remove('in');old.classList.add('out');setTimeout(function(){if(old.parentNode)old.parentNode.removeChild(old)},1700)}
+      sl.className='ps-slide in an-'+an;show.classList.add('on');
+    })});
+    cur=sl;
+  });
+}
+function tick(){
+  clearTimeout(timer);
+  var l=lock();
+  if(!l||l.hidden||!MQ.matches){if(show)show.classList.remove('on');timer=setTimeout(tick,1500);return}
+  refresh();var s=mount();
+  if(!s||!list.length){if(s)s.classList.remove('on');timer=setTimeout(tick,2000);return}
+  if(themeNow()!==theme)sparkle();
+  showNext();timer=setTimeout(tick,HOLD);
+}
+function start(){
+  var l=lock(),card=document.getElementById('sscCard');
+  if(!l||!card){setTimeout(start,400);return}
+  try{new MutationObserver(function(){if(show&&!document.contains(show)){show=null;cur=null}clearTimeout(timer);timer=setTimeout(tick,200)}).observe(card,{childList:true})}catch(e){}
+  try{new MutationObserver(function(){if(show&&themeNow()!==theme)sparkle()}).observe(l,{attributes:true,attributeFilter:['data-ssc-theme']})}catch(e){}
+  tick();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+}catch(e){}})();
+</script>
 </body></html>
 <style>
 #view-tracker .tracker-subtab[aria-selected="true"]{box-shadow:0 2px 10px rgba(0,0,0,.08);border-color:#c9a3c4;background:#fff7fc}

@@ -17747,13 +17747,13 @@ function enter(u,isNew){
   card.classList.add('out');lock.classList.add('ssc-leaving');
   $('#sscWelHi').textContent=isNew?'Welcome':'Welcome back';$('#sscWelName').textContent=u.name;(function(){var av=$('#sscWelAv');if(!av)return;av.innerHTML='';if(u.photo){var im=document.createElement('img');im.alt='';im.src=u.photo;av.appendChild(im);av.className='ssc-wel-av ph'}else{av.className='ssc-wel-av';av.textContent=String(u.name||'?').trim().charAt(0).toUpperCase()}})();
   welTimers.forEach(clearTimeout);welTimers=[];
-  /* Safety-first: unlock the dashboard immediately; animation is cosmetic only. */
-  applyAccess(u);renderBar();lockPage(false);document.body.classList.add('ssc-dash-in');
-  welTimers.push(setTimeout(function(){lock.classList.add('ssc-dissolve');lock.hidden=true;lock.classList.remove('ssc-leaving')},450));
-  welTimers.push(setTimeout(function(){wel.hidden=false;void wel.offsetWidth;wel.classList.add('on')},600));
-  welTimers.push(setTimeout(function(){document.body.classList.remove('ssc-dash-in')},1000));
-  welTimers.push(setTimeout(function(){wel.classList.remove('on')},4200));
-  welTimers.push(setTimeout(function(){wel.hidden=true;lock.classList.remove('ssc-dissolve')},4800));
+  /* cinematic sequence: 0s card recedes -> .7s screen dissolves into the dashboard -> 1.2s welcome animation */
+  welTimers.push(setTimeout(function(){lock.classList.add('ssc-dissolve');applyAccess(u);renderBar();lockPage(false);document.body.classList.add('ssc-dash-in')},700));
+  welTimers.push(setTimeout(function(){wel.hidden=false;void wel.offsetWidth;wel.classList.add('on')},1200));
+  welTimers.push(setTimeout(function(){lock.hidden=true;lock.classList.remove('ssc-leaving','ssc-dissolve')},1700));
+  welTimers.push(setTimeout(function(){document.body.classList.remove('ssc-dash-in')},2000));
+  welTimers.push(setTimeout(function(){wel.classList.remove('on')},4800));
+  welTimers.push(setTimeout(function(){wel.hidden=true},5400));
 }
 function enterSilently(u){cur=u;lock.hidden=true;applyAccess(u);renderBar();lockPage(false)}
 function signOut(msg){
@@ -19305,13 +19305,33 @@ var tt=$('tab-tracker');if(tt)tt.addEventListener('click',function(){setTimeout(
 @media(prefers-reduced-motion:reduce){#sscCard .ssc-go .ssc-spin{animation-duration:1.6s}}
 </style>
 <script>
-/* ===== LOGIN SAFETY FIX: do not intercept/delay the real authentication submit ===== */
+/* ===== LUXURY STEP 1G: show a short spinner on the Sign in button, then run the normal sign-in ===== */
 (function(){
   var card=document.getElementById('sscCard');if(!card)return;
-  card.addEventListener('submit',function(){
-    var btn=card.querySelector('.ssc-go');
-    if(btn){btn.classList.remove('is-loading');btn.disabled=false;btn.removeAttribute('aria-busy');btn.style.height='';}
-  },false);
+  var passing=false,busy=false;
+  card.addEventListener('submit',function(e){
+    if(passing)return;
+    var form=e.target,btn=form&&form.querySelector?form.querySelector('.ssc-go'):null;
+    if(!btn||busy)return;
+    if(String(btn.textContent).trim().toLowerCase()!=='sign in')return;
+    var u=form.querySelector('#sscU'),p=form.querySelector('#sscP');
+    if(!u||!p||!u.value.trim()||!p.value)return; /* empty fields: let the normal message show at once */
+    e.preventDefault();e.stopImmediatePropagation();
+    busy=true;
+    var old=btn.innerHTML;
+    btn.style.height=btn.offsetHeight+'px';
+    btn.classList.add('is-loading');btn.disabled=true;btn.setAttribute('aria-busy','true');
+    btn.innerHTML='<span class="ssc-spin" aria-hidden="true"></span>Signing in\u2026';
+    setTimeout(function(){
+      passing=true;
+      try{if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}catch(x){}
+      passing=false;busy=false;
+      /* success: card.out is set, so the golden loader stays on screen while the card recedes. Failure: bring the button back. */
+      if(!card.classList.contains('out')){
+        try{btn.classList.remove('is-loading');btn.disabled=false;btn.removeAttribute('aria-busy');btn.style.height='';btn.innerHTML=old}catch(x){}
+      }
+    },1150);
+  },true);
 })();
 </script>
 <style id="sscLuxWelcome">/* ===== LUXURY STEP 1I: welcome screen, logo fades in smoothly (CSS only) ===== */
@@ -22047,168 +22067,4 @@ html body #sscLock.ivl #sscCard .ssc-title{font-size:clamp(1.8rem,2.4vw,2.3rem)!
   enhance();
 })();
 
-</script>
-
-<style id="sscLoginGallery">
-/* ===== LOGIN FIRST COLUMN: animated product gallery (visual only; sign-in logic untouched) =====
-   Four scenes that crossfade: Showcase (slow zoom) | Floating (drifting photo cards) | Gallery (two scrolling reels) | Mosaic (flipping tiles).
-   To go back to the single-photo look, delete this style block and the script after it. */
-#sscLock.ivl .ivl-anim.has-gal .ivl-slide{display:none}
-#sscLock.ivl .ivl-gal{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;background:#1a0a10}
-#sscLock.ivl .ivl-sc{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.3s ease,visibility 0s linear 1.3s}
-#sscLock.ivl .ivl-sc.on{opacity:1;visibility:visible;transition:opacity 1.3s ease}
-/* A: showcase */
-#sscLock.ivl .ivl-sc-a .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s ease;transform-origin:50% 55%}
-#sscLock.ivl .ivl-sc-a .ph.on{opacity:1}
-#sscLock.ivl .ivl-sc-a .ph.kb{animation:ivlKB 9s ease-out forwards}
-@keyframes ivlKB{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.18) translate(var(--kx,-3%),var(--ky,-2%))}}
-/* B: floating photo cards */
-#sscLock.ivl .ivl-sc-b{background:radial-gradient(ellipse at 50% 30%,#4a1626,#1a0a10 72%)}
-#sscLock.ivl .ivl-sc-b .fc{position:absolute;left:var(--x);bottom:-48%;width:46%;padding:2.2% 2.2% 7%;background:#fff6e2;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.45);transform:rotate(var(--r));animation:ivlFloat var(--d) linear infinite;animation-delay:var(--dl);animation-play-state:paused}
-#sscLock.ivl .ivl-sc-b.on .fc{animation-play-state:running}
-#sscLock.ivl .ivl-sc-b .fc img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:3px}
-@keyframes ivlFloat{0%{bottom:-48%;transform:rotate(var(--r)) translateX(0)}50%{transform:rotate(calc(var(--r)*-.8)) translateX(var(--sw))}100%{bottom:110%;transform:rotate(var(--r)) translateX(0)}}
-/* C: two reels moving in opposite directions */
-#sscLock.ivl .ivl-sc-c{background:linear-gradient(180deg,#2a0e18,#1a0a10)}
-#sscLock.ivl .ivl-sc-c .col{position:absolute;top:0;bottom:0;width:45%;overflow:hidden}
-#sscLock.ivl .ivl-sc-c .col:nth-child(1){left:3%}
-#sscLock.ivl .ivl-sc-c .col:nth-child(2){right:3%}
-#sscLock.ivl .ivl-sc-c .trk{display:flex;flex-direction:column;gap:10px;animation:ivlCol var(--d,36s) linear infinite;animation-play-state:paused}
-#sscLock.ivl .ivl-sc-c.on .trk{animation-play-state:running}
-#sscLock.ivl .ivl-sc-c .col:nth-child(2) .trk{animation-direction:reverse}
-#sscLock.ivl .ivl-sc-c .trk img{flex:none;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;border:1.5px solid rgba(214,170,87,.75);box-shadow:0 8px 18px rgba(0,0,0,.4)}
-@keyframes ivlCol{from{transform:translateY(0)}to{transform:translateY(calc(-50% - 5px))}}
-/* D: flipping mosaic */
-#sscLock.ivl .ivl-sc-d{padding:46px 12px 108px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;background:#1a0a10}
-#sscLock.ivl .ivl-sc-d .tl{perspective:900px;min-height:0}
-#sscLock.ivl .ivl-sc-d .fl{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}
-#sscLock.ivl .ivl-sc-d .fl.f{transform:rotateY(180deg)}
-#sscLock.ivl .ivl-sc-d .fl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:16px;border:1.5px solid rgba(214,170,87,.75);backface-visibility:hidden;-webkit-backface-visibility:hidden}
-#sscLock.ivl .ivl-sc-d .fl img+img{transform:rotateY(180deg)}
-/* scene dots */
-#sscLock.ivl .ivl-dots{position:absolute;z-index:5;left:0;right:0;bottom:92px;display:flex;justify-content:center;gap:7px}
-#sscLock.ivl .ivl-dots button{all:unset;box-sizing:border-box;width:7px;height:7px;border-radius:7px;background:rgba(255,233,184,.5);cursor:pointer;transition:width .35s ease,background .35s ease}
-#sscLock.ivl .ivl-dots button:hover{background:rgba(255,233,184,.85)}
-#sscLock.ivl .ivl-dots button[aria-current="true"]{width:22px;background:#f2b84a}
-#sscLock.ivl-halt .ivl-gal *{animation-play-state:paused!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){#sscLock.ivl .ivl-sc-a .ph.kb,#sscLock.ivl .ivl-sc-b .fc,#sscLock.ivl .ivl-sc-c .trk{animation:none!important}}
-</style>
-<script id="sscLoginGalleryJs">
-/* Login first column: builds the animated product gallery from Products-tab photos.
-   Photos are copied (shrunk) into a small on-device cache while someone is signed in, so the login screen can show them next time.
-   Until that cache exists the original single-photo animation stays. Sign-in logic is not touched. */
-(function(){
-  'use strict';
-  var lock=document.getElementById('sscLock'),card=document.getElementById('sscCard');
-  if(!lock||!card)return;
-  var KEY='ssc-login-gallery-v1',NAMES=['Showcase','Floating','Gallery','Mosaic'];
-  var imgs=[],sh=[],cur=0,timer=0,kbT=0,flT=0,userAt=0,busy=false,halted=false,hiddenAt=Date.now(),lastSig='',lastAt=0;
-  var RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-
-  /* ---- storage (same IndexedDB the dashboard uses) ---- */
-  function open(){return new Promise(function(res,rej){try{var q=indexedDB.open('ssc-dashboard',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}})}
-  function kvGet(k){return open().then(function(d){return new Promise(function(res){var r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}})}).catch(function(){return null})}
-  function kvPut(k,v){return open().then(function(d){return new Promise(function(res,rej){var t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=function(){res(true)};t.onerror=t.onabort=function(){rej(t.error)}})})}
-  function readCache(){return kvGet(KEY).then(function(v){try{var a=JSON.parse(v||'[]');return Array.isArray(a)?a.filter(function(s){return typeof s==='string'&&s.indexOf('data:image/')===0}):[]}catch(e){return []}})}
-  function thumb(src){return new Promise(function(res){var im=new Image();im.onload=function(){try{var W=480,H=640,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d'),s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);res(c.toDataURL('image/jpeg',.78))}catch(e){res('')}};im.onerror=function(){res('')};im.src=src})}
-  function makeFrom(src){
-    if(!src||!src.length)return [];
-    var n=Math.min(14,src.length),pick=[];for(var i=0;i<n;i++)pick.push(src[Math.floor(i*src.length/n)]);
-    return Promise.all(pick.map(thumb)).then(function(a){a=a.filter(Boolean);return a.length?kvPut(KEY,JSON.stringify(a)).then(function(){return a},function(){return a}):[]});
-  }
-  /* before anyone has signed in on this device: use products saved locally, if there are any */
-  function seedLocal(){return kvGet('ssc-products-v1').then(function(v){var a=[];try{a=JSON.parse(v||'[]')||[]}catch(e){}var s=[];a.forEach(function(p){var d=(p&&p.images&&p.images[0])||(p&&p.image);if(typeof d==='string'&&/^data:image\//.test(d))s.push(d)});return makeFrom(s)})}
-  /* while signed in: refresh the cache from the Products tab */
-  function sync(){
-    if(busy||!lock.hidden||typeof window.sscProductList!=='function')return;
-    if(Date.now()-hiddenAt<45000||Date.now()-lastAt<(lastSig?600000:60000))return;
-    lastAt=Date.now();
-    var list;try{list=window.sscProductList()}catch(e){return}
-    var src=[];list.forEach(function(p){var d=p.images&&p.images[0];if(d)src.push(d)});
-    if(!src.length)return;
-    var sig=src.length+':'+src[0].length+':'+src[src.length-1].length;
-    if(sig===lastSig)return;
-    busy=true;
-    Promise.resolve(makeFrom(src)).then(function(a){if(a&&a.length)lastSig=sig;busy=false},function(){busy=false});
-  }
-  setInterval(sync,30000);
-
-  /* ---- scenes ---- */
-  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-  function P(i){return sh[((i%sh.length)+sh.length)%sh.length]}
-  function T(s,c){return '<img'+(c?' class="'+c+'"':'')+' alt="" draggable="false" decoding="async" src="'+s+'">'}
-  function rnd(a,b){return a+Math.random()*(b-a)}
-
-  function build(a){
-    var g=document.createElement('div');g.className='ivl-gal';g.setAttribute('aria-hidden','true');g._src=imgs;
-    var i,h;
-    /* A showcase */
-    var A=document.createElement('div');A.className='ivl-sc ivl-sc-a';
-    for(i=0;i<Math.min(8,Math.max(2,sh.length));i++)A.insertAdjacentHTML('beforeend',T(P(i),'ph'));
-    var B=document.createElement('div');B.className='ivl-sc ivl-sc-b';
-    var C=document.createElement('div');C.className='ivl-sc ivl-sc-c';
-    var D=document.createElement('div');D.className='ivl-sc ivl-sc-d';
-    /* scenes B, C and D are filled the first time they are shown */
-    B._fill=function(){var xs=[3,50,24,52,12],rs=[-7,6,-4,8,-9];for(var i=0;i<5;i++){var d=rnd(20,27);B.insertAdjacentHTML('beforeend','<div class="fc" style="--x:'+xs[i]+'%;--r:'+rs[i]+'deg;--sw:'+Math.round(rnd(-18,18))+'px;--d:'+d.toFixed(1)+'s;--dl:-'+(i*d/5).toFixed(1)+'s">'+T(P(i+2))+'</div>')}};
-    C._fill=function(){for(var c=0;c<2;c++){var h='';for(var r=0;r<2;r++)for(var i=0;i<5;i++)h+=T(P(i+c*3+1));C.insertAdjacentHTML('beforeend','<div class="col"><div class="trk" style="--d:'+(c?31:38)+'s">'+h+'</div></div>')}};
-    D._fill=function(){for(var i=0;i<6;i++)D.insertAdjacentHTML('beforeend','<div class="tl"><div class="fl">'+T(P(i+4))+T(P(i+10))+'</div></div>')};
-    [A,B,C,D].forEach(function(s){g.appendChild(s)});
-    a.insertBefore(g,a.firstChild);
-    a.classList.add('has-gal');
-    var dots=document.createElement('div');dots.className='ivl-dots';
-    NAMES.forEach(function(n,k){var b=document.createElement('button');b.type='button';b.title=n;b.setAttribute('aria-label',n+' view');b.addEventListener('click',function(){userAt=Date.now();go(k)});dots.appendChild(b)});
-    a.appendChild(dots);
-    return g;
-  }
-  var nextFace=16,lastTile=-1,phI=0;
-  function stepA(g){
-    var ph=g.querySelectorAll('.ivl-sc-a .ph');if(!ph.length)return;
-    var old=ph[phI];phI=(phI+1)%ph.length;var n=ph[phI];
-    n.style.setProperty('--kx',rnd(-4,4).toFixed(1)+'%');n.style.setProperty('--ky',rnd(-3,3).toFixed(1)+'%');
-    n.classList.remove('kb');void n.offsetWidth;n.classList.add('on','kb');
-    if(old&&old!==n){old.classList.remove('on');setTimeout(function(){old.classList.remove('kb')},1600)}
-  }
-  function stepD(g){
-    var t=g.querySelectorAll('.ivl-sc-d .fl');if(!t.length)return;
-    var k;do{k=Math.floor(Math.random()*t.length)}while(k===lastTile&&t.length>1);lastTile=k;
-    var f=t[k],im=f.querySelectorAll('img'),flipped=f.classList.contains('f');
-    im[flipped?0:1].src=P(nextFace++);f.classList.toggle('f');
-  }
-  function go(i){
-    var g=card.querySelector('.ivl-gal');if(!g)return;
-    cur=(i+4)%4;
-    var sc=g.children;if(sc[cur]&&sc[cur]._fill){var ff=sc[cur]._fill;sc[cur]._fill=null;ff()}
-    var dots=card.querySelectorAll('.ivl-dots button');
-    for(var k=0;k<sc.length;k++)sc[k].classList.toggle('on',k===cur);
-    for(k=0;k<dots.length;k++)dots[k].setAttribute('aria-current',k===cur?'true':'false');
-    clearInterval(kbT);clearInterval(flT);
-    if(cur===0&&!RM){stepA(g);kbT=setInterval(function(){if(!lock.hidden&&!document.hidden)stepA(g)},5200)}
-    else if(cur===0){var p0=g.querySelector('.ivl-sc-a .ph');if(p0)p0.classList.add('on')}
-    if(cur===3&&!RM)flT=setInterval(function(){if(!lock.hidden&&!document.hidden)stepD(g)},2300);
-  }
-  function ensure(){
-    if(halted)return;
-    var a=card.querySelector('.ivl-anim');if(!a)return;
-    var g=a.querySelector('.ivl-gal');
-    if(!imgs.length){if(g){clearInterval(timer);clearInterval(kbT);clearInterval(flT);g.remove();var dd=a.querySelector('.ivl-dots');if(dd)dd.remove();a.classList.remove('has-gal')}return}
-    if(g&&g._src===imgs)return;
-    clearInterval(timer);clearInterval(kbT);clearInterval(flT);
-    if(g)g.remove();var od=a.querySelector('.ivl-dots');if(od)od.remove();
-    sh=shuffle(imgs);nextFace=16;phI=0;lastTile=-1;
-    build(a);go(0);
-    if(!RM)timer=setInterval(function(){if(document.hidden||lock.hidden||Date.now()-userAt<45000)return;go(cur+1)},15000);
-  }
-  function load(){
-    readCache().then(function(a){return a.length?a:seedLocal()}).then(function(a){imgs=a||[];ensure()},function(){})
-  }
-  new MutationObserver(function(){ensure()}).observe(card,{childList:true,subtree:true});
-  /* the moment sign-in starts, freeze and stop all gallery work so the dashboard opens without competition */
-  function halt(){halted=true;clearInterval(timer);clearInterval(kbT);clearInterval(flT);lock.classList.add('ivl-halt')}
-  new MutationObserver(function(){
-    if(lock.hidden||lock.classList.contains('ssc-leaving')){if(!halted)halt();hiddenAt=Date.now();return}
-    if(halted){halted=false;lock.classList.remove('ivl-halt');setTimeout(load,60)}
-  }).observe(lock,{attributes:true,attributeFilter:['hidden','class']});
-  if(lock.hidden)halt();
-  load();
-})();
 </script>

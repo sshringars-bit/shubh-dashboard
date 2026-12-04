@@ -3204,6 +3204,7 @@ function renderStaff(){var rows=staffMonthRows(),total=rows.reduce(function(a,r)
 }
 /* ---------- staff month-wise payment (mark as paid) ---------- */
 var STAFF_PAID_KEY='ssc-staff-paid-v1';
+function staffPayMonthName(k){try{return new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})}catch(e){return k}}
 function staffPaidLoad(){try{var x=JSON.parse(localStorage.getItem(STAFF_PAID_KEY)||'{}');return(x&&typeof x==='object'&&!Array.isArray(x))?x:{}}catch(e){return {}}}
 function staffPaidSave(p){try{localStorage.setItem(STAFF_PAID_KEY,JSON.stringify(p));return true}catch(e){toast('Could not save paid status in this browser');return false}}
 function staffPayMonths(){var M={};staffRows.forEach(function(r){var ym=String(r.date||'').slice(0,7),nm=String(r.name||'').trim();if(!/^\d{4}-\d{2}$/.test(ym)||!nm)return;var a=(+r.amount)||0,k=nm.toLowerCase(),m=M[ym]||(M[ym]={ym:ym,total:0,people:{}}),o=m.people[k]||(m.people[k]={key:k,name:nm,n:0,t:0});o.n++;o.t=Math.round((o.t+a)*100)/100;m.total=Math.round((m.total+a)*100)/100});return M}
@@ -3226,7 +3227,7 @@ function renderStaffPay(){
       else{st='<button class="spay-tg no" type="button" data-pay-mark="'+esc(ym+'|'+o.key)+'" title="Tap to mark as paid">● Pending</button>'}
       return '<tr><td><b>'+esc(o.name)+'</b></td><td class="r">'+o.n+'</td><td class="r num"><b>'+staffMoney(o.t)+'</b></td><td>'+st+'</td></tr>'}).join('');
     var allBtn=(paidN<ppl.length||stat.some(function(x){return Math.abs(x.diff)>=0.005}))?'<button class="btn primary small" type="button" data-pay-all="'+ym+'">Mark all as paid</button>':'';
-    return '<div class="spay-m"><div class="spay-mh"><div><h4>'+esc(monthName(ym))+' '+badge+'</h4><small>'+ppl.length+' staff · Paid '+staffMoney(paidAmt)+' · Pending '+staffMoney(Math.max(0,pending))+'</small></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="spay-tot">'+staffMoney(m.total)+'</span>'+allBtn+'</div></div><div class="spay-w"><table><thead><tr><th>Staff</th><th class="r">Entries</th><th class="r">Amount to pay</th><th>Status (tap)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'}).join('');
+    return '<div class="spay-m"><div class="spay-mh"><div><h4>'+esc(staffPayMonthName(ym))+' '+badge+'</h4><small>'+ppl.length+' staff · Paid '+staffMoney(paidAmt)+' · Pending '+staffMoney(Math.max(0,pending))+'</small></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="spay-tot">'+staffMoney(m.total)+'</span>'+allBtn+'</div></div><div class="spay-w"><table><thead><tr><th>Staff</th><th class="r">Entries</th><th class="r">Amount to pay</th><th>Status (tap)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'}).join('');
   box.innerHTML=html||'<div class="empty"><p>'+(months.length?'Nothing to show for this filter.':'No staff work entries yet. Add entries in the Work entries tab.')+'</p></div>';
 }
 function staffPayShow(which){var pay=which==='pay';$('#staffPaneEntries').hidden=pay;$('#staffPanePay').hidden=!pay;$('#staffSubEntries').classList.toggle('on',!pay);$('#staffSubPay').classList.toggle('on',pay);$('#staffSubEntries').setAttribute('aria-selected',String(!pay));$('#staffSubPay').setAttribute('aria-selected',String(pay));if(pay)renderStaffPay()}
@@ -3235,9 +3236,9 @@ function bindStaffPay(){
   $('#staffSubPay').addEventListener('click',function(){staffPayShow('pay')});
   $('#staffPayYear').addEventListener('change',renderStaffPay);$('#staffPayFilter').addEventListener('change',renderStaffPay);
   $('#staffPayList').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b)return;var M=staffPayMonths(),p=staffPaidLoad(),today=todayISO();
-    if(b.dataset.payMark){var k=b.dataset.payMark,ym=k.split('|')[0],nm=k.slice(8),o=M[ym]&&M[ym].people[nm];if(!o)return;p[k]={on:today,amt:o.t};if(staffPaidSave(p)){renderStaffPay();toast(o.name+' marked as paid for '+monthName(ym))}}
+    if(b.dataset.payMark){var k=b.dataset.payMark,ym=k.split('|')[0],nm=k.slice(8),o=M[ym]&&M[ym].people[nm];if(!o)return;p[k]={on:today,amt:o.t};if(staffPaidSave(p)){renderStaffPay();toast(o.name+' marked as paid for '+staffPayMonthName(ym))}}
     else if(b.dataset.payUndo){delete p[b.dataset.payUndo];if(staffPaidSave(p)){renderStaffPay();toast('Marked as pending')}}
-    else if(b.dataset.payAll){var ym2=b.dataset.payAll,m=M[ym2];if(!m)return;if(!await window.sscConfirm('Mark everyone as paid for '+monthName(ym2)+'?'))return;Object.keys(m.people).forEach(function(nm2){var key=ym2+'|'+nm2,o2=m.people[nm2];if(!p[key]||Math.abs((+p[key].amt||0)-o2.t)>=0.005)p[key]={on:today,amt:o2.t}});if(staffPaidSave(p)){renderStaffPay();toast('All staff marked as paid for '+monthName(ym2))}}
+    else if(b.dataset.payAll){var ym2=b.dataset.payAll,m=M[ym2];if(!m)return;if(!await window.sscConfirm('Mark everyone as paid for '+staffPayMonthName(ym2)+'?'))return;Object.keys(m.people).forEach(function(nm2){var key=ym2+'|'+nm2,o2=m.people[nm2];if(!p[key]||Math.abs((+p[key].amt||0)-o2.t)>=0.005)p[key]={on:today,amt:o2.t}});if(staffPaidSave(p)){renderStaffPay();toast('All staff marked as paid for '+staffPayMonthName(ym2))}}
   });
 }
 function resetStaffForm(){staffEditing=null;$('#staffForm').reset();$('#staffDate').value=todayISO();$('#staffFormTitle').textContent='Add staff work';$('#staffSave').textContent='Save entry';$('#staffCancelEdit').hidden=true;$('#staffErr').textContent='';$('#staffAddBox').hidden=true;staffCalcTotal()}
@@ -19098,7 +19099,7 @@ function init(){
   try{var a=F.value,b=T.value,view=$$('[id^="view-"]').filter(function(v){return !v.hidden})[0]||document,shown=0,total=0;
    $$('.pro-range-hide').forEach(function(r){r.classList.remove('pro-range-hide')});
    if(view.id==='view-orders'){$('#proCount').textContent='';busy=false;return}
-   if(a||b){$$('table tbody tr',view).forEach(function(r){if(r.closest('[hidden]'))return;var d=parse(r.textContent.slice(0,400));total++;
+   if(a||b){$$('table tbody tr',view).forEach(function(r){if(r.closest('[hidden]')||r.closest('#staffPanePay'))return;var d=parse(r.textContent.slice(0,400));total++;
      if(d&&((a&&d<a)||(b&&d>b)))r.classList.add('pro-range-hide');else shown++});
     $('#proCount').textContent=total?('Showing '+shown+' of '+total+' rows in range'):'No dated table rows on this tab';}
    else $('#proCount').textContent='';

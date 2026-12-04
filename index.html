@@ -3221,7 +3221,9 @@ function bankParsePages(pages){
     var hs=words.map(function(w){return w.h}).filter(function(h){return h>0}),L=bankMedian(hs)||10;
     /* column geometry: from the header row if visible, else AU Bank defaults (as fractions of page width) */
     var g={dateEnd:.105*W,narrEnd:.365*W,wdR:.71*W,depR:.825*W,balR:.949*W,hdrY:-1};
-    var hW=words.filter(function(w){return /^Withdrawals/i.test(w.t)})[0],hD=words.filter(function(w){return /^Deposits/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*1.5)})[0],hB=words.filter(function(w){return /^Balance/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*1.5)})[0],hV=words.filter(function(w){return /^Value$/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*2.5)})[0],hDe=words.filter(function(w){return /^Description/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*2.5)})[0];
+    var sameLine=function(a,b){return Math.abs(a.yc-b.yc)<L*.8};
+    var hW=words.filter(function(w){return /^Withdrawals/i.test(w.t)&&words.some(function(d){return /^Deposits/i.test(d.t)&&d.x0>w.x1&&sameLine(d,w)})&&words.some(function(b){return /^Balance/i.test(b.t)&&b.x0>w.x1&&sameLine(b,w)})})[0];
+    var hD=hW&&words.filter(function(w){return /^Deposits/i.test(w.t)&&w.x0>hW.x1&&sameLine(w,hW)})[0],hB=hW&&words.filter(function(w){return /^Balance/i.test(w.t)&&w.x0>hW.x1&&sameLine(w,hW)})[0],hV=words.filter(function(w){return /^Value$/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*2.5)})[0],hDe=words.filter(function(w){return /^Description/i.test(w.t)&&(!hW||Math.abs(w.yc-hW.yc)<L*2.5)})[0];
     if(hW&&hD&&hB){var wR=hW.x1,dR=hD.x1,bR=hB.x1;
       /* header text often ends with "(₹)" as a separate word: take the right edge of the whole header cell */
       words.forEach(function(w){if(Math.abs(w.yc-hW.yc)<L*1.2){if(w.x0>=hW.x0-2&&w.x1<=hW.x1+L*5&&w.xc<(hD.x0+hW.x1)/2+L*3)wR=Math.max(wR,w.x1)}});
@@ -3245,6 +3247,14 @@ function bankParsePages(pages){
     }catch(e){}}
     var below=function(w){return g.hdrY<0||w.yc>g.hdrY+L*.6};
     var anchors=words.filter(function(w){return w.xc<g.dateEnd&&below(w)&&bankDate(w.t)}).sort(function(a,b){return a.yc-b.yc});
+    /* a row whose date OCR missed is still found through its balance figure */
+    var allNums=words.filter(function(w){return below(w)&&bankMoney(w.t)!=null});
+    var colX=anchors.length?g.balR:-1;
+    if(colX>0&&(g.hdrY>=0||pi>0))allNums.forEach(function(n){if(Math.abs(n.x1-g.balR)>W*.025)return;if(anchors.some(function(a){return Math.abs(a.yc-n.yc)<=L*1.1}))return;
+      if(!allNums.some(function(m){return m!==n&&m.x1<n.x0&&m.x0>g.narrEnd&&Math.abs(m.yc-n.yc)<L*.8}))return;
+      var vd=words.filter(function(w){return Math.abs(w.yc-n.yc)<=L*1.1&&bankDate(w.t)})[0],before=anchors.filter(function(a){return a.yc<n.yc}).sort(function(a,b){return b.yc-a.yc})[0];
+      var dt=vd?vd.t:before?before.t:null;if(!dt)return;anchors.push({t:dt,yc:n.yc,noDate:true})});
+    anchors.sort(function(a,b){return a.yc-b.yc});
     if(!anchors.length)return;
     /* narration lines: words in the narration column grouped by y, then split into per-row clusters at the larger gaps */
     var nw=words.filter(function(w){return w.xc>=g.dateEnd&&w.xc<g.narrEnd&&below(w)}).sort(function(a,b){return a.yc-b.yc}),lines=[];
@@ -3258,28 +3268,50 @@ function bankParsePages(pages){
     anchors.forEach(function(a,ai){
       var best=null,bd=1e9;clusters.forEach(function(c){var d=a.yc<c.top?c.top-a.yc:a.yc>c.bot?a.yc-c.bot:0;if(d<bd){bd=d;best=c}});
       var narr=(best&&bd<L*1.5)?best.lines.map(function(l){return l.text}).join(' '):'';
-      var o={date:bankDate(a.t),narr:narr.replace(/\s+/g,' ').trim(),wd:null,dep:null,bal:null,page:pi+1};
+      var o={noDate:!!a.noDate,date:bankDate(a.t),narr:narr.replace(/\s+/g,' ').trim(),wd:null,dep:null,bal:null,page:pi+1};
       nums.forEach(function(n){if(Math.abs(n.yc-a.yc)>L*1.1)return;var dW=Math.abs(n.x1-g.wdR),dD=Math.abs(n.x1-g.depR),dB=Math.abs(n.x1-g.balR),m=Math.min(dW,dD,dB);if(m>W*.045)return;var v=bankMoney(n.t);if(m===dB)o.bal=v;else if(m===dD)o.dep=v;else o.wd=v});
       txns.push(o)});
   });
   /* decide credit / debit; use the running balance to repair anything OCR missed */
-  var prev=sum.found?sum.open:null,out=[];
+  var prev=sum.found?sum.open:null,out=[],gaps=[];
   txns.forEach(function(t){
     var amt=null,type=null;
     if(t.dep!=null&&t.wd==null){amt=t.dep;type='cr'}else if(t.wd!=null&&t.dep==null){amt=t.wd;type='dr'}
     if(prev!=null&&t.bal!=null){var d=Math.round((t.bal-prev)*100)/100;
       if(amt==null&&d!==0){amt=Math.abs(d);type=d>0?'cr':'dr';t.fixed=true}
-      else if(amt!=null&&d!==0&&Math.abs(Math.abs(d)-amt)>0.005){
-        var miss=Math.round((Math.abs(d)-amt)*100)/100;
-        if(miss>0.005&&((type==='cr'&&d>0)||(type==='dr'&&d<0))){/* a row before this one was not read: add it from the balance gap */
-          out.push({date:t.date,narr:'(row not read clearly - amount taken from the running balance)',amt:miss,type:type,bal:null,page:t.page,fixed:true,missing:true})}
-        else{amt=Math.abs(d);type=d>0?'cr':'dr';t.fixed=true}}}
+      else if(amt!=null){var miss=Math.round((d-(type==='cr'?amt:-amt))*100)/100;
+        if(Math.abs(miss)>0.005){
+          if(Math.abs(Math.abs(d)-amt)<0.005){type=d>0?'cr':'dr';t.fixed=true}/* right amount, wrong column */
+          else{/* keep the row exactly as read and report the gap - never turn it into a different payment */
+            t.fixed=true;gaps.push({date:t.date,diff:miss,page:t.page})}}}}
+    if(t.noDate)t.fixed=true;
     t.amt=amt;t.type=type;if(t.bal!=null)prev=t.bal;else if(amt!=null&&prev!=null)prev=Math.round((prev+(type==='cr'?amt:-amt))*100)/100;
     out.push(t)});
-  txns=out;
-  txns=txns.filter(function(t){return t.amt!=null&&t.type});
-  return {txns:txns,sum:sum};
+  txns=out.filter(function(t){return t.amt!=null&&t.type});
+  return {txns:txns,sum:sum,gaps:gaps};
 }
+/* every row must follow the running balance, and totals, counts and closing balance must equal the statement */
+function bankVerify(r){
+  var s=r&&r.sum;if(!s||!s.found)return false;
+  var c=function(v){return Math.round(v*100)},bal=c(s.open),cr=0,dr=0,nc=0,nd=0;
+  for(var i=0;i<r.txns.length;i++){var t=r.txns[i];if(t.bal==null)return false;var a=c(t.amt);bal+=t.type==='cr'?a:-a;if(bal!==c(t.bal))return false;if(t.type==='cr'){cr+=a;nc++}else{dr+=a;nd++}}
+  return bal===c(s.close)&&cr===c(s.dep)&&dr===c(s.wd)&&(s.nCr==null||s.nCr===nc)&&(s.nDr==null||s.nDr===nd);
+}
+/* combine several readings: follow the balance from opening to closing using only rows that were really read */
+function bankMerge(list){
+  var s=null;list.forEach(function(r){if(!s&&r.sum&&r.sum.found)s=r.sum});if(!s)return null;
+  var c=function(v){return Math.round(v*100)},pool={},keys=[];
+  list.forEach(function(r){var seen={};r.txns.forEach(function(t){if(t.bal==null)return;var k=t.date+'|'+t.type+'|'+c(t.amt)+'|'+c(t.bal);seen[k]=(seen[k]||0)+1;if(!pool[k]){pool[k]={t:t,max:0,used:0};keys.push(k)}pool[k].max=Math.max(pool[k].max,seen[k])})});
+  var next={};keys.forEach(function(k){var t=pool[k].t,p=c(t.bal)-(t.type==='cr'?c(t.amt):-c(t.amt));(next[p]=next[p]||[]).push(pool[k])});
+  var path=[],steps=0,found=null,want=(s.nCr!=null&&s.nDr!=null)?s.nCr+s.nDr:null;
+  (function walk(bal,date){
+    if(found||++steps>20000||path.length>2000)return;
+    if(bal===c(s.close)&&(want==null||path.length===want)){var r={txns:path.slice(),sum:s,gaps:[]};if(bankVerify(r)){found=r;return}}
+    (next[bal]||[]).forEach(function(e){if(found||e.used>=e.max||e.t.date<date)return;e.used++;path.push(e.t);walk(c(e.t.bal),e.t.date);path.pop();e.used--})
+  })(c(s.open),'');
+  return found;
+}
+function bankScore(r){var s=r.sum||{};if(!s.found)return 1e15-r.txns.length;var cr=0,dr=0;r.txns.forEach(function(t){if(t.type==='cr')cr+=t.amt;else dr+=t.amt});return Math.abs(cr-s.dep)+Math.abs(dr-s.wd)+(r.gaps||[]).length}
 function bankPlatform(narr,type){
   var s=String(narr||'').toUpperCase();
   if(type==='cr'){
@@ -3300,7 +3332,7 @@ function bankPlat(t){var f=bankFixes()[bankKey(t)];return f||bankPlatform(t.narr
 function bankSay(m){var e=$('#bankStatus');if(e)e.textContent=m||''}
 function bankWait(test,ms){return new Promise(function(res){var t0=Date.now();(function chk(){if(test())return res(true);if(Date.now()-t0>ms)return res(false);setTimeout(chk,250)})()})}
 function bankItemsToWords(items,vpH){var w=[];items.forEach(function(it){var s=String(it.str||'');if(!s.trim())return;var x0=it.transform[4],wd=it.width||s.length*4,h=Math.abs(it.transform[3])||it.height||8,y=vpH-it.transform[5],re=/\S+/g,m;while((m=re.exec(s))){w.push({t:m[0],x0:x0+wd*m.index/s.length,x1:x0+wd*(m.index+m[0].length)/s.length,y0:y-h,y1:y})}});return w}
-async function bankPdfPages(file){
+async function bankPdfPages(file,scale){
   var L=window.pdfjsLib;if(!L){bankSay('Loading PDF reader…');await bankWait(function(){return window.pdfjsLib},10000);L=window.pdfjsLib}
   if(!L)throw new Error('The PDF reader could not load. Check your internet connection and try again.');
   if(!L.__sscBank){try{L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}L.__sscBank=1}
@@ -3313,8 +3345,10 @@ async function bankPdfPages(file){
       /* scanned / printed-to-PDF statement: no text inside, so read the picture (OCR) */
       if(!window.Tesseract){bankSay('Loading text reader…');await bankWait(function(){return window.Tesseract},10000)}
       if(!window.Tesseract)throw new Error('This PDF is a picture and the text reader could not load. Check your internet connection and try again.');
-      var sc=2.6,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+      var sc=scale||4.2,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
       var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;
+      pages.scanned=true;
+      var im=cx.getImageData(0,0,cv.width,cv.height),px=im.data;for(var q=0;q<px.length;q+=4){var gr=(px[q]*299+px[q+1]*587+px[q+2]*114)/1000;gr=gr>185?255:gr;px[q]=px[q+1]=px[q+2]=gr}cx.putImageData(im,0,0);
       var res;
       if(!worker&&Tesseract.createWorker){worker=await Tesseract.createWorker('eng',1,{logger:function(m){if(m&&m.status==='recognizing text'&&typeof m.progress==='number')bankSay('Reading page '+n+' of '+pdf.numPages+' (scanned) · '+Math.round(m.progress*100)+'%')}})}
       res=worker?await worker.recognize(cv):await Tesseract.recognize(cv,'eng');
@@ -3335,12 +3369,24 @@ function bankCsvTxns(text){
   var t=[];rows.slice(hi+1).forEach(function(r){var d=dt(r[iD]),w=num(r[iW]),p=num(r[iP]);if(!d||(!w&&!p))return;t.push({date:d,narr:String(r[iN]||''),amt:p||w,type:p?'cr':'dr',bal:iB>=0?num(r[iB]):null,page:1})});
   return {txns:t,sum:{}};
 }
+async function bankReadPdf(file){
+  var scales=[4.2,3.5,5,3],reads=[],best=null;
+  for(var i=0;i<scales.length;i++){
+    var pages=await bankPdfPages(file,scales[i]),r=bankParsePages(pages);reads.push(r);
+    if(bankVerify(r))return r;
+    var m=bankMerge(reads);if(m)return m;
+    if(!best||bankScore(r)<bankScore(best))best=r;
+    if(!pages.scanned)break;
+    if(i<scales.length-1)bankSay('Some figures did not match – reading the statement again ('+(i+2)+' of '+scales.length+')…');
+  }
+  return best;
+}
 async function bankLoad(file){
   if(bankState.busy)return;bankState.busy=true;$('#bankUpBtn').classList.add('disabled');
   try{
-    var r;if(/\.(csv|txt)$/i.test(file.name))r=bankCsvTxns(await file.text());else r=bankParsePages(await bankPdfPages(file));
+    var r;if(/\.(csv|txt)$/i.test(file.name))r=bankCsvTxns(await file.text());else r=await bankReadPdf(file);
     if(!r||!r.txns.length)throw new Error('No transactions were found. Is this the bank statement with a Date / Narration / Withdrawals / Deposits table?');
-    bankState.data={file:file.name,txns:r.txns,sum:r.sum||{}};bankState.show='cr';bankState.plat='';bankSay('');bankRender();toast('Statement read: '+r.txns.length+' transactions');
+    bankState.data={file:file.name,txns:r.txns,sum:r.sum||{},gaps:r.gaps||[],ok:bankVerify(r),pdf:!/\.(csv|txt)$/i.test(file.name)};bankState.show='cr';bankState.plat='';bankSay('');bankRender();toast('Statement read: '+r.txns.length+' transactions');
   }catch(e){bankSay('');toast(e&&e.message?e.message:'Could not read this statement');var o=$('#bankOut');if(o&&!bankState.data)o.innerHTML='<div class="empty"><p>'+esc(e&&e.message||'Could not read this statement')+'</p></div>'}
   bankState.busy=false;$('#bankUpBtn').classList.remove('disabled');
 }
@@ -3360,8 +3406,10 @@ function bankRender(){
   tx.forEach(function(x){var t=x.t;if(t.type==='cr'){var o=cr[x.p]||(cr[x.p]={n:0,a:0});o.n++;o.a+=t.amt;nCr++;sCr+=t.amt}else{var o2=dr[x.p]||(dr[x.p]={n:0,a:0});o2.n++;o2.a+=t.amt;nDr++;sDr+=t.amt}});
   sCr=Math.round(sCr*100)/100;sDr=Math.round(sDr*100)/100;
   var dates=tx.map(function(x){return x.t.date}).sort(),from=d.sum.from||dates[0],to=d.sum.to||dates[dates.length-1];
-  var chk='';if(d.sum&&d.sum.found){var okC=Math.abs(sCr-d.sum.dep)<0.01,okD=Math.abs(sDr-d.sum.wd)<0.01,okN=(d.sum.nCr==null||d.sum.nCr===nCr)&&(d.sum.nDr==null||d.sum.nDr===nDr);
-    chk=(okC&&okD)?'<div class="bk2-chk ok">✓ Matches the statement: money in '+staffMoney(sCr)+' ('+nCr+' payments), money out '+staffMoney(sDr)+' ('+nDr+' payments)'+(okN?'':' · counts differ slightly, see rows marked ⚠')+'</div>':'<div class="bk2-chk bad">⚠ Does not fully match the statement. Statement says in '+staffMoney(d.sum.dep)+' / out '+staffMoney(d.sum.wd)+'; I read in '+staffMoney(sCr)+' / out '+staffMoney(sDr)+'. Check the rows marked ⚠ below.</div>'}
+  var chk='';if(d.ok){chk='<div class="bk2-chk ok">✓ Verified: all '+(nCr+nDr)+' entries match the running balance. Money in '+staffMoney(sCr)+' ('+nCr+' payments), money out '+staffMoney(sDr)+' ('+nDr+' payments), same as the statement.</div>'}
+  else if(d.sum&&d.sum.found){var gp=(d.gaps||[]).map(function(x){return shortDate(x.date)+' (page '+x.page+'): '+staffMoney(Math.abs(x.diff))+(x.diff>0?' money in':' money out')+' unexplained before this entry'}).join('; ');
+    chk='<div class="bk2-chk bad">⚠ NOT verified – do not rely on these figures. Statement says in '+staffMoney(d.sum.dep)+' ('+(d.sum.nCr==null?'?':d.sum.nCr)+') / out '+staffMoney(d.sum.wd)+' ('+(d.sum.nDr==null?'?':d.sum.nDr)+'); read in '+staffMoney(sCr)+' ('+nCr+') / out '+staffMoney(sDr)+' ('+nDr+').'+(gp?' Gaps: '+esc(gp)+'.':'')+' Check the rows marked ⚠, or upload the original PDF downloaded from the bank.</div>'}
+  else if(d.pdf){chk='<div class="bk2-chk bad">⚠ NOT verified – the statement summary (opening, closing and totals) could not be read.</div>'}
   var cNames=Object.keys(cr).sort(function(a,b){return cr[b].a-cr[a].a}),top=cNames[0];
   var plRows=cNames.map(function(k){var o=cr[k],pc=Math.round(o.a*100/(sCr||1));return '<tr class="'+(bankState.plat===k?'sel':'')+'" data-bank-plat="'+esc(k)+'"><td><b>'+esc(k)+'</b></td><td class="r">'+o.n+'</td><td class="r num"><b>'+staffMoney(o.a)+'</b></td><td class="spp-bar"><i style="width:'+pc+'%"></i><em>'+pc+'%</em></td></tr>'}).join('');
   var drNames=Object.keys(dr).sort(function(a,b){return dr[b].a-dr[a].a});
@@ -3371,7 +3419,7 @@ function bankRender(){
   var list=tx.filter(function(x){return(bankState.show==='all'||x.t.type===bankState.show)&&(!bankState.plat||x.p===bankState.plat)});
   var fx=bankFixes();
   var lrows=list.map(function(x,i){var t=x.t,opts=(t.type==='cr'?BANK_CR:BANK_DR);if(opts.indexOf(x.p)<0)opts=opts.concat([x.p]);
-    return '<tr><td>'+esc(shortDate(t.date))+'</td><td class="bk2-n" title="'+esc(t.narr)+'">'+(t.fixed?'<span class="bk2-w" title="Read from the running balance - please check">⚠</span> ':'')+esc(t.narr.length>90?t.narr.slice(0,90)+'…':t.narr)+'</td><td class="r num '+(t.type==='cr'?'pos':'neg')+'"><b>'+(t.type==='cr'?'+':'−')+staffMoney(t.amt)+'</b></td><td><select class="field-in bk2-sel" data-bank-key="'+esc(bankKey(t))+'" data-bank-type="'+t.type+'">'+opts.map(function(o){return '<option'+(o===x.p?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></td></tr>'}).join('');
+    return '<tr><td>'+esc(shortDate(t.date))+'</td><td class="bk2-n" title="'+esc(t.narr)+'">'+(t.fixed?'<span class="bk2-w" title="Not read clearly - please check against the statement">⚠</span> ':'')+esc(t.narr.length>90?t.narr.slice(0,90)+'…':t.narr)+'</td><td class="r num '+(t.type==='cr'?'pos':'neg')+'"><b>'+(t.type==='cr'?'+':'−')+staffMoney(t.amt)+'</b></td><td><select class="field-in bk2-sel" data-bank-key="'+esc(bankKey(t))+'" data-bank-type="'+t.type+'">'+opts.map(function(o){return '<option'+(o===x.p?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select></td></tr>'}).join('');
   var seg=function(k,l,n){return '<button type="button" class="'+(bankState.show===k?'on':'')+'" data-bank-show="'+k+'">'+l+' ('+n+')</button>'};
   out.innerHTML=
    '<section class="glass bk2-sec"><div class="bk2-top"><div><h3 style="margin:0">'+esc(d.file)+'</h3><p style="margin:3px 0 0;opacity:.75;font-size:.85rem">Statement period '+esc(shortDate(from))+' to '+esc(shortDate(to))+(d.sum&&d.sum.open!=null?' · Opening '+staffMoney(d.sum.open)+' · Closing '+staffMoney(d.sum.close):'')+'</p></div></div>'+chk+
